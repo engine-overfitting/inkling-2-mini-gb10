@@ -1,0 +1,505 @@
+series,flags,rows,context,ms
+uneven,bits=4,1,131072,0.8277
+uneven,bits=4,1,262144,1.5748
+uneven,bits=4,1,1048576,5.7865
+uneven,bits=4,4,131072,0.9047
+uneven,bits=4,4,262144,1.6573
+uneven,bits=4,4,1048576,5.8742
+uneven,bits=4,6,131072,0.8983
+uneven,bits=4,6,262144,1.7899
+uneven,bits=4,6,1048576,6.1462
+uneven,bits=4,8,131072,0.9869
+uneven,bits=4,8,262144,1.8628
+uneven,bits=4,8,1048576,6.1175
+uneven,bits=4,16,131072,1.1994
+uneven,bits=4,16,262144,2.1769
+uneven,bits=4,16,1048576,6.6724
+uneven,bits=43,1,131072,0.7542
+uneven,bits=43,1,262144,1.4389
+uneven,bits=43,1,1048576,5.1990
+uneven,bits=43,4,131072,0.8372
+uneven,bits=43,4,262144,1.5237
+uneven,bits=43,4,1048576,5.5768
+uneven,bits=43,6,131072,0.8599
+uneven,bits=43,6,262144,1.7515
+uneven,bits=43,6,1048576,5.9133
+uneven,bits=43,8,131072,0.9843
+uneven,bits=43,8,262144,1.7541
+uneven,bits=43,8,1048576,5.6500
+uneven,bits=43,16,131072,1.1537
+uneven,bits=43,16,262144,2.1145
+uneven,bits=43,16,1048576,6.4779
+uneven,bits=34,1,131072,0.7564
+uneven,bits=34,1,262144,1.4505
+uneven,bits=34,1,1048576,5.1511
+uneven,bits=34,4,131072,0.8361
+uneven,bits=34,4,262144,1.5488
+uneven,bits=34,4,1048576,5.2313
+uneven,bits=34,6,131072,0.8408
+uneven,bits=34,6,262144,1.6580
+uneven,bits=34,6,1048576,5.5583
+uneven,bits=34,8,131072,0.8962
+uneven,bits=34,8,262144,1.6898
+uneven,bits=34,8,1048576,5.6713
+uneven,bits=34,16,131072,1.3792
+uneven,bits=34,16,262144,2.1178
+uneven,bits=34,16,1048576,6.4424
+uneven,bits=3,1,131072,0.6989
+uneven,bits=3,1,262144,1.3309
+uneven,bits=3,1,1048576,4.7288
+uneven,bits=3,4,131072,0.7765
+uneven,bits=3,4,262144,1.4052
+uneven,bits=3,4,1048576,4.7937
+uneven,bits=3,6,131072,0.7945
+uneven,bits=3,6,262144,1.5445
+uneven,bits=3,6,1048576,5.1941
+uneven,bits=3,8,131072,0.8478
+uneven,bits=3,8,262144,1.6361
+uneven,bits=3,8,1048576,5.2756
+uneven,bits=3,16,131072,1.1284
+uneven,bits=3,16,262144,2.0028
+uneven,bits=3,16,1048576,6.1987
+uneven,bits=3,1,131072,0.7055
+uneven,bits=3,1,262144,1.3330
+uneven,bits=3,1,1048576,4.6770
+uneven,bits=3,4,131072,0.8399
+uneven,bits=3,4,262144,1.4057
+uneven,bits=3,4,1048576,4.6906
+uneven,bits=3,6,131072,0.7934
+uneven,bits=3,6,262144,1.5658
+uneven,bits=3,6,1048576,5.1935
+uneven,bits=3,8,131072,0.8469
+uneven,bits=3,8,262144,1.6551
+uneven,bits=3,8,1048576,5.2187
+uneven,bits=3,16,131072,1.1130
+uneven,bits=3,16,262144,2.0387
+uneven,bits=3,16,1048576,6.2284
+uneven,bits=34,1,131072,0.7546
+uneven,bits=34,1,262144,1.3930
+uneven,bits=34,1,1048576,5.1583
+uneven,bits=34,4,131072,0.8338
+uneven,bits=34,4,262144,1.5274
+uneven,bits=34,4,1048576,5.2151
+uneven,bits=34,6,131072,0.8384
+uneven,bits=34,6,262144,1.6547
+uneven,bits=34,6,1048576,5.9559
+uneven,bits=34,8,131072,0.9479
+uneven,bits=34,8,262144,1.7466
+uneven,bits=34,8,1048576,5.6264
+uneven,bits=34,16,131072,1.1570
+uneven,bits=34,16,262144,2.1013
+uneven,bits=34,16,1048576,6.4323
+uneven,bits=43,1,131072,0.7550
+uneven,bits=43,1,262144,1.4432
+uneven,bits=43,1,1048576,5.1252
+uneven,bits=43,4,131072,0.8343
+uneven,bits=43,4,262144,1.5216
+uneven,bits=43,4,1048576,5.2800
+uneven,bits=43,6,131072,0.8374
+uneven,bits=43,6,262144,1.6536
+uneven,bits=43,6,1048576,5.6138
+uneven,bits=43,8,131072,0.9502
+uneven,bits=43,8,262144,1.6838
+uneven,bits=43,8,1048576,5.6337
+uneven,bits=43,16,131072,1.1466
+uneven,bits=43,16,262144,2.1698
+uneven,bits=43,16,1048576,6.9009
+uneven,bits=4,1,131072,0.8264
+uneven,bits=4,1,262144,1.5894
+uneven,bits=4,1,1048576,5.7404
+uneven,bits=4,4,131072,0.9017
+uneven,bits=4,4,262144,1.6804
+uneven,bits=4,4,1048576,5.8272
+uneven,bits=4,6,131072,0.9507
+uneven,bits=4,6,262144,1.7897
+uneven,bits=4,6,1048576,6.0950
+uneven,bits=4,8,131072,0.9403
+uneven,bits=4,8,262144,1.8170
+uneven,bits=4,8,1048576,6.1137
+uneven,bits=4,16,131072,1.1965
+uneven,bits=4,16,262144,2.1817
+uneven,bits=4,16,1048576,6.6251
+parts,columns=1 parts=1024,1,131072,0.8222
+parts,columns=1 parts=1024,1,262144,1.5966
+parts,columns=1 parts=1024,1,1048576,5.9669
+parts,columns=1 parts=1024,4,131072,0.8742
+parts,columns=1 parts=1024,4,262144,1.7108
+parts,columns=1 parts=1024,4,1048576,6.4017
+parts,columns=1 parts=1024,5,131072,0.8969
+parts,columns=1 parts=1024,5,262144,1.7024
+parts,columns=1 parts=1024,5,1048576,6.4558
+parts,columns=1 parts=1024,6,131072,0.9580
+parts,columns=1 parts=1024,6,262144,1.8880
+parts,columns=1 parts=1024,6,1048576,7.0762
+parts,columns=1 parts=1024,8,131072,0.9956
+parts,columns=1 parts=1024,8,262144,1.8947
+parts,columns=1 parts=1024,8,1048576,7.2634
+parts,columns=1 parts=1024,16,131072,1.2846
+parts,columns=1 parts=1024,16,262144,2.6301
+parts,columns=1 parts=1024,16,1048576,9.5458
+parts,columns=1 parts=256,1,131072,0.8185
+parts,columns=1 parts=256,1,262144,1.6052
+parts,columns=1 parts=256,1,1048576,5.9363
+parts,columns=1 parts=256,4,131072,0.8817
+parts,columns=1 parts=256,4,262144,1.6573
+parts,columns=1 parts=256,4,1048576,5.9296
+parts,columns=1 parts=256,5,131072,0.9464
+parts,columns=1 parts=256,5,262144,1.7428
+parts,columns=1 parts=256,5,1048576,5.9138
+parts,columns=1 parts=256,6,131072,0.9564
+parts,columns=1 parts=256,6,262144,1.8822
+parts,columns=1 parts=256,6,1048576,6.7756
+parts,columns=1 parts=256,8,131072,1.0419
+parts,columns=1 parts=256,8,262144,1.8915
+parts,columns=1 parts=256,8,1048576,6.8074
+parts,columns=1 parts=256,16,131072,1.2793
+parts,columns=1 parts=256,16,262144,2.4634
+parts,columns=1 parts=256,16,1048576,8.2656
+parts,columns=1 parts=64,1,131072,0.7983
+parts,columns=1 parts=64,1,262144,1.5474
+parts,columns=1 parts=64,1,1048576,6.1779
+parts,columns=1 parts=64,4,131072,0.8180
+parts,columns=1 parts=64,4,262144,1.5732
+parts,columns=1 parts=64,4,1048576,5.8317
+parts,columns=1 parts=64,5,131072,0.8308
+parts,columns=1 parts=64,5,262144,1.5389
+parts,columns=1 parts=64,5,1048576,5.7737
+parts,columns=1 parts=64,6,131072,0.9264
+parts,columns=1 parts=64,6,262144,1.8183
+parts,columns=1 parts=64,6,1048576,6.6986
+parts,columns=1 parts=64,8,131072,0.9983
+parts,columns=1 parts=64,8,262144,1.8070
+parts,columns=1 parts=64,8,1048576,6.6102
+parts,columns=1 parts=64,16,131072,1.1670
+parts,columns=1 parts=64,16,262144,2.2643
+parts,columns=1 parts=64,16,1048576,8.4841
+parts,columns=1 parts=192,1,131072,0.8090
+parts,columns=1 parts=192,1,262144,1.5934
+parts,columns=1 parts=192,1,1048576,5.8543
+parts,columns=1 parts=192,4,131072,0.8795
+parts,columns=1 parts=192,4,262144,1.6165
+parts,columns=1 parts=192,4,1048576,6.1641
+parts,columns=1 parts=192,5,131072,0.8916
+parts,columns=1 parts=192,5,262144,1.6445
+parts,columns=1 parts=192,5,1048576,5.9127
+parts,columns=1 parts=192,6,131072,0.9552
+parts,columns=1 parts=192,6,262144,1.8775
+parts,columns=1 parts=192,6,1048576,6.7340
+parts,columns=1 parts=192,8,131072,0.9891
+parts,columns=1 parts=192,8,262144,1.8493
+parts,columns=1 parts=192,8,1048576,6.7876
+parts,columns=1 parts=192,16,131072,1.2788
+parts,columns=1 parts=192,16,262144,2.3132
+parts,columns=1 parts=192,16,1048576,8.0364
+parts,columns=1 parts=128,1,131072,0.8098
+parts,columns=1 parts=128,1,262144,1.5381
+parts,columns=1 parts=128,1,1048576,5.8536
+parts,columns=1 parts=128,4,131072,0.8710
+parts,columns=1 parts=128,4,262144,1.5632
+parts,columns=1 parts=128,4,1048576,5.8946
+parts,columns=1 parts=128,5,131072,0.8972
+parts,columns=1 parts=128,5,262144,1.7556
+parts,columns=1 parts=128,5,1048576,5.8356
+parts,columns=1 parts=128,6,131072,0.9486
+parts,columns=1 parts=128,6,262144,1.8164
+parts,columns=1 parts=128,6,1048576,6.7111
+parts,columns=1 parts=128,8,131072,0.9886
+parts,columns=1 parts=128,8,262144,1.8513
+parts,columns=1 parts=128,8,1048576,6.7373
+parts,columns=1 parts=128,16,131072,1.2334
+parts,columns=1 parts=128,16,262144,2.3255
+parts,columns=1 parts=128,16,1048576,8.4760
+parts,columns=1 parts=384,1,131072,0.8189
+parts,columns=1 parts=384,1,262144,1.5616
+parts,columns=1 parts=384,1,1048576,6.0002
+parts,columns=1 parts=384,4,131072,0.9247
+parts,columns=1 parts=384,4,262144,1.6544
+parts,columns=1 parts=384,4,1048576,6.0719
+parts,columns=1 parts=384,5,131072,0.8950
+parts,columns=1 parts=384,5,262144,1.6884
+parts,columns=1 parts=384,5,1048576,6.0274
+parts,columns=1 parts=384,6,131072,0.9577
+parts,columns=1 parts=384,6,262144,1.9048
+parts,columns=1 parts=384,6,1048576,6.9108
+parts,columns=1 parts=384,8,131072,0.9914
+parts,columns=1 parts=384,8,262144,1.8936
+parts,columns=1 parts=384,8,1048576,6.6535
+parts,columns=1 parts=384,16,131072,1.3366
+parts,columns=1 parts=384,16,262144,2.6129
+parts,columns=1 parts=384,16,1048576,8.4722
+parts,columns=1 parts=512,1,131072,0.8645
+parts,columns=1 parts=512,1,262144,1.6000
+parts,columns=1 parts=512,1,1048576,6.0604
+parts,columns=1 parts=512,4,131072,0.8795
+parts,columns=1 parts=512,4,262144,1.6631
+parts,columns=1 parts=512,4,1048576,6.1425
+parts,columns=1 parts=512,5,131072,0.9211
+parts,columns=1 parts=512,5,262144,1.6885
+parts,columns=1 parts=512,5,1048576,6.2446
+parts,columns=1 parts=512,6,131072,0.9611
+parts,columns=1 parts=512,6,262144,1.8594
+parts,columns=1 parts=512,6,1048576,7.1638
+parts,columns=1 parts=512,8,131072,0.9886
+parts,columns=1 parts=512,8,262144,1.8884
+parts,columns=1 parts=512,8,1048576,6.8444
+parts,columns=1 parts=512,16,131072,1.2726
+parts,columns=1 parts=512,16,262144,2.6642
+parts,columns=1 parts=512,16,1048576,8.7474
+parts,columns=1 parts=256,1,131072,0.8184
+parts,columns=1 parts=256,1,262144,1.5588
+parts,columns=1 parts=256,1,1048576,5.8973
+parts,columns=1 parts=256,4,131072,0.8794
+parts,columns=1 parts=256,4,262144,1.6529
+parts,columns=1 parts=256,4,1048576,5.9333
+parts,columns=1 parts=256,5,131072,0.8914
+parts,columns=1 parts=256,5,262144,1.6863
+parts,columns=1 parts=256,5,1048576,5.9211
+parts,columns=1 parts=256,6,131072,0.9513
+parts,columns=1 parts=256,6,262144,1.8520
+parts,columns=1 parts=256,6,1048576,7.0972
+parts,columns=1 parts=256,8,131072,0.9866
+parts,columns=1 parts=256,8,262144,1.8911
+parts,columns=1 parts=256,8,1048576,6.7938
+parts,columns=1 parts=256,16,131072,1.2799
+parts,columns=1 parts=256,16,262144,2.4614
+parts,columns=1 parts=256,16,1048576,8.4027
+parts,columns=1 parts=1024,1,131072,0.8325
+parts,columns=1 parts=1024,1,262144,1.5885
+parts,columns=1 parts=1024,1,1048576,6.0771
+parts,columns=1 parts=1024,4,131072,0.8747
+parts,columns=1 parts=1024,4,262144,1.6499
+parts,columns=1 parts=1024,4,1048576,6.3937
+parts,columns=1 parts=1024,5,131072,0.8888
+parts,columns=1 parts=1024,5,262144,1.6829
+parts,columns=1 parts=1024,5,1048576,6.4994
+parts,columns=1 parts=1024,6,131072,0.9532
+parts,columns=1 parts=1024,6,262144,1.8934
+parts,columns=1 parts=1024,6,1048576,7.0609
+parts,columns=1 parts=1024,8,131072,1.0530
+parts,columns=1 parts=1024,8,262144,2.1728
+parts,columns=1 parts=1024,8,1048576,7.2995
+parts,columns=1 parts=1024,16,131072,1.2796
+parts,columns=1 parts=1024,16,262144,2.6146
+parts,columns=1 parts=1024,16,1048576,9.4824
+parts,columns=0 parts=1024,1,131072,0.8298
+parts,columns=0 parts=1024,1,262144,1.5743
+parts,columns=0 parts=1024,1,1048576,5.9714
+parts,columns=0 parts=1024,4,131072,0.9337
+parts,columns=0 parts=1024,4,262144,1.6792
+parts,columns=0 parts=1024,4,1048576,6.3222
+parts,columns=0 parts=1024,5,131072,0.9216
+parts,columns=0 parts=1024,5,262144,1.7118
+parts,columns=0 parts=1024,5,1048576,6.4511
+parts,columns=0 parts=1024,6,131072,0.9000
+parts,columns=0 parts=1024,6,262144,1.8015
+parts,columns=0 parts=1024,6,1048576,6.5972
+parts,columns=0 parts=1024,8,131072,1.0022
+parts,columns=0 parts=1024,8,262144,2.1159
+parts,columns=0 parts=1024,8,1048576,6.8546
+parts,columns=0 parts=1024,16,131072,1.2078
+parts,columns=0 parts=1024,16,262144,2.3806
+parts,columns=0 parts=1024,16,1048576,8.2959
+parts,columns=0 parts=256,1,131072,0.8290
+parts,columns=0 parts=256,1,262144,1.5909
+parts,columns=0 parts=256,1,1048576,5.7847
+parts,columns=0 parts=256,4,131072,0.9144
+parts,columns=0 parts=256,4,262144,1.6698
+parts,columns=0 parts=256,4,1048576,5.8618
+parts,columns=0 parts=256,5,131072,0.9191
+parts,columns=0 parts=256,5,262144,1.7071
+parts,columns=0 parts=256,5,1048576,5.9245
+parts,columns=0 parts=256,6,131072,0.9040
+parts,columns=0 parts=256,6,262144,1.8021
+parts,columns=0 parts=256,6,1048576,6.0559
+parts,columns=0 parts=256,8,131072,0.9370
+parts,columns=0 parts=256,8,262144,1.8153
+parts,columns=0 parts=256,8,1048576,6.5428
+parts,columns=0 parts=256,16,131072,1.1950
+parts,columns=0 parts=256,16,262144,2.4205
+parts,columns=0 parts=256,16,1048576,6.7017
+parts,columns=0 parts=64,1,131072,0.8038
+parts,columns=0 parts=64,1,262144,1.5203
+parts,columns=0 parts=64,1,1048576,5.7228
+parts,columns=0 parts=64,4,131072,0.9090
+parts,columns=0 parts=64,4,262144,1.5447
+parts,columns=0 parts=64,4,1048576,5.7437
+parts,columns=0 parts=64,5,131072,0.8662
+parts,columns=0 parts=64,5,262144,1.5485
+parts,columns=0 parts=64,5,1048576,5.6614
+parts,columns=0 parts=64,6,131072,0.8848
+parts,columns=0 parts=64,6,262144,1.6093
+parts,columns=0 parts=64,6,1048576,5.8148
+parts,columns=0 parts=64,8,131072,0.9337
+parts,columns=0 parts=64,8,262144,1.6349
+parts,columns=0 parts=64,8,1048576,5.8381
+parts,columns=0 parts=64,16,131072,0.9938
+parts,columns=0 parts=64,16,262144,1.8236
+parts,columns=0 parts=64,16,1048576,6.8432
+parts,columns=0 parts=192,1,131072,0.8349
+parts,columns=0 parts=192,1,262144,1.5846
+parts,columns=0 parts=192,1,1048576,5.7581
+parts,columns=0 parts=192,4,131072,0.9652
+parts,columns=0 parts=192,4,262144,1.6445
+parts,columns=0 parts=192,4,1048576,5.8113
+parts,columns=0 parts=192,5,131072,0.9280
+parts,columns=0 parts=192,5,262144,1.6715
+parts,columns=0 parts=192,5,1048576,5.8420
+parts,columns=0 parts=192,6,131072,0.9106
+parts,columns=0 parts=192,6,262144,1.7357
+parts,columns=0 parts=192,6,1048576,5.9645
+parts,columns=0 parts=192,8,131072,0.9545
+parts,columns=0 parts=192,8,262144,1.7414
+parts,columns=0 parts=192,8,1048576,6.1467
+parts,columns=0 parts=192,16,131072,1.2044
+parts,columns=0 parts=192,16,262144,2.0891
+parts,columns=0 parts=192,16,1048576,6.8487
+parts,columns=0 parts=128,1,131072,0.8248
+parts,columns=0 parts=128,1,262144,1.5577
+parts,columns=0 parts=128,1,1048576,5.7123
+parts,columns=0 parts=128,4,131072,0.9007
+parts,columns=0 parts=128,4,262144,1.5943
+parts,columns=0 parts=128,4,1048576,5.7891
+parts,columns=0 parts=128,5,131072,0.9183
+parts,columns=0 parts=128,5,262144,1.6074
+parts,columns=0 parts=128,5,1048576,5.7197
+parts,columns=0 parts=128,6,131072,0.9571
+parts,columns=0 parts=128,6,262144,1.6651
+parts,columns=0 parts=128,6,1048576,5.9869
+parts,columns=0 parts=128,8,131072,0.9954
+parts,columns=0 parts=128,8,262144,1.7138
+parts,columns=0 parts=128,8,1048576,5.8920
+parts,columns=0 parts=128,16,131072,1.1235
+parts,columns=0 parts=128,16,262144,1.9430
+parts,columns=0 parts=128,16,1048576,6.7185
+parts,columns=0 parts=384,1,131072,0.8292
+parts,columns=0 parts=384,1,262144,1.5721
+parts,columns=0 parts=384,1,1048576,5.8181
+parts,columns=0 parts=384,4,131072,0.9571
+parts,columns=0 parts=384,4,262144,1.6781
+parts,columns=0 parts=384,4,1048576,5.9596
+parts,columns=0 parts=384,5,131072,0.9248
+parts,columns=0 parts=384,5,262144,1.7113
+parts,columns=0 parts=384,5,1048576,5.9882
+parts,columns=0 parts=384,6,131072,0.9211
+parts,columns=0 parts=384,6,262144,1.7917
+parts,columns=0 parts=384,6,1048576,6.1062
+parts,columns=0 parts=384,8,131072,0.9429
+parts,columns=0 parts=384,8,262144,1.8228
+parts,columns=0 parts=384,8,1048576,6.1524
+parts,columns=0 parts=384,16,131072,1.1971
+parts,columns=0 parts=384,16,262144,2.3650
+parts,columns=0 parts=384,16,1048576,6.9526
+parts,columns=0 parts=512,1,131072,0.8299
+parts,columns=0 parts=512,1,262144,1.5839
+parts,columns=0 parts=512,1,1048576,6.1765
+parts,columns=0 parts=512,4,131072,0.9564
+parts,columns=0 parts=512,4,262144,1.6757
+parts,columns=0 parts=512,4,1048576,6.0557
+parts,columns=0 parts=512,5,131072,0.9218
+parts,columns=0 parts=512,5,262144,1.7106
+parts,columns=0 parts=512,5,1048576,6.1402
+parts,columns=0 parts=512,6,131072,0.9021
+parts,columns=0 parts=512,6,262144,1.7900
+parts,columns=0 parts=512,6,1048576,6.1430
+parts,columns=0 parts=512,8,131072,0.9467
+parts,columns=0 parts=512,8,262144,1.8184
+parts,columns=0 parts=512,8,1048576,6.3473
+parts,columns=0 parts=512,16,131072,1.2022
+parts,columns=0 parts=512,16,262144,2.3527
+parts,columns=0 parts=512,16,1048576,7.1634
+parts,columns=0 parts=256,1,131072,0.8266
+parts,columns=0 parts=256,1,262144,1.5632
+parts,columns=0 parts=256,1,1048576,5.8199
+parts,columns=0 parts=256,4,131072,0.9613
+parts,columns=0 parts=256,4,262144,1.6743
+parts,columns=0 parts=256,4,1048576,6.1812
+parts,columns=0 parts=256,5,131072,0.9229
+parts,columns=0 parts=256,5,262144,1.7088
+parts,columns=0 parts=256,5,1048576,5.8351
+parts,columns=0 parts=256,6,131072,0.9017
+parts,columns=0 parts=256,6,262144,1.7982
+parts,columns=0 parts=256,6,1048576,6.2032
+parts,columns=0 parts=256,8,131072,0.9728
+parts,columns=0 parts=256,8,262144,1.8693
+parts,columns=0 parts=256,8,1048576,6.1434
+parts,columns=0 parts=256,16,131072,1.1945
+parts,columns=0 parts=256,16,262144,2.2260
+parts,columns=0 parts=256,16,1048576,6.7010
+parts,columns=0 parts=1024,1,131072,0.8331
+parts,columns=0 parts=1024,1,262144,1.5928
+parts,columns=0 parts=1024,1,1048576,5.9687
+parts,columns=0 parts=1024,4,131072,0.9113
+parts,columns=0 parts=1024,4,262144,1.7157
+parts,columns=0 parts=1024,4,1048576,6.3996
+parts,columns=0 parts=1024,5,131072,0.9265
+parts,columns=0 parts=1024,5,262144,1.7139
+parts,columns=0 parts=1024,5,1048576,6.5036
+parts,columns=0 parts=1024,6,131072,0.9967
+parts,columns=0 parts=1024,6,262144,1.9881
+parts,columns=0 parts=1024,6,1048576,6.6015
+parts,columns=0 parts=1024,8,131072,0.9483
+parts,columns=0 parts=1024,8,262144,1.8255
+parts,columns=0 parts=1024,8,1048576,6.8025
+parts,columns=0 parts=1024,16,131072,1.2035
+parts,columns=0 parts=1024,16,262144,2.4198
+parts,columns=0 parts=1024,16,1048576,8.3508
+bridge,bridge=0,24,131072,11.3351
+bridge,bridge=0,24,262144,21.8567
+bridge,bridge=0,24,1048576,87.4459
+bridge,bridge=0,32,131072,10.9464
+bridge,bridge=0,32,262144,21.8239
+bridge,bridge=0,32,1048576,90.5615
+bridge,bridge=0,48,131072,11.1902
+bridge,bridge=0,48,262144,21.5958
+bridge,bridge=0,48,1048576,88.3920
+bridge,bridge=0,96,131072,11.1420
+bridge,bridge=0,96,262144,22.2149
+bridge,bridge=0,96,1048576,86.3067
+bridge,bridge=0,160,131072,11.6151
+bridge,bridge=0,160,262144,21.7912
+bridge,bridge=0,160,1048576,87.2812
+bridge,bridge=1,24,131072,1.4469
+bridge,bridge=1,24,262144,2.7067
+bridge,bridge=1,24,1048576,10.5213
+bridge,bridge=1,32,131072,1.7555
+bridge,bridge=1,32,262144,2.9019
+bridge,bridge=1,32,1048576,11.3149
+bridge,bridge=1,48,131072,1.9167
+bridge,bridge=1,48,262144,3.9914
+bridge,bridge=1,48,1048576,14.4914
+bridge,bridge=1,96,131072,3.3023
+bridge,bridge=1,96,262144,6.7466
+bridge,bridge=1,96,1048576,25.8653
+bridge,bridge=1,160,131072,5.3002
+bridge,bridge=1,160,262144,10.8242
+bridge,bridge=1,160,1048576,42.3296
+bridge,bridge=2,24,131072,1.2099
+bridge,bridge=2,24,262144,2.2311
+bridge,bridge=2,24,1048576,8.7018
+bridge,bridge=2,32,131072,1.3750
+bridge,bridge=2,32,262144,2.5718
+bridge,bridge=2,32,1048576,9.9812
+bridge,bridge=2,48,131072,1.8517
+bridge,bridge=2,48,262144,3.9064
+bridge,bridge=2,48,1048576,14.1459
+bridge,bridge=2,96,131072,3.3832
+bridge,bridge=2,96,262144,6.5377
+bridge,bridge=2,96,1048576,26.8053
+bridge,bridge=2,160,131072,5.5736
+bridge,bridge=2,160,262144,10.9143
+bridge,bridge=2,160,1048576,45.5511
+bridge,bridge=3,24,131072,1.1633
+bridge,bridge=3,24,262144,2.1932
+bridge,bridge=3,24,1048576,8.6354
+bridge,bridge=3,32,131072,1.3392
+bridge,bridge=3,32,262144,2.7083
+bridge,bridge=3,32,1048576,9.8338
+bridge,bridge=3,48,131072,1.8210
+bridge,bridge=3,48,262144,3.7766
+bridge,bridge=3,48,1048576,13.7767
+bridge,bridge=3,96,131072,3.3883
+bridge,bridge=3,96,262144,6.3783
+bridge,bridge=3,96,1048576,25.7760
+bridge,bridge=3,160,131072,6.8081
+bridge,bridge=3,160,262144,13.9628
+bridge,bridge=3,160,1048576,55.1868

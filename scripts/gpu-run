@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Serialize our GPU work. Watch the unified memory pool and the GPU temperature."""
+
+import fcntl
+import os
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+
+def sample():
+    cmd = [
+        "nvidia-smi",
+        "--query-gpu=temperature.gpu,clocks.sm,power.draw,utilization.gpu",
+        "--format=csv,noheader,nounits",
+        "-i",
+        "0",
+    ]
+    values = subprocess.check_output(cmd, timeout=6, text=True).strip()
+    temp = int(values.split(",")[0])
+    available = int(Path("/proc/meminfo").read_text().split("MemAvailable:")[1].split()[0])
+    return temp, available / (1 << 20), values
+
+
+def main(args):
+    if not args:
+        raise SystemExit("usage: scripts/gpu-run COMMAND [ARG ...]")
+    lock = open(Path.home() / ".inkling-gb10.lock", "a")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print("Another job holds the GPU lock. Waiting for it to finish.", file=sys.stderr, flush=True)
+        fcntl.flock(lock, fcntl.LOCK_EX)
+    temp, available, _ = sample()
+    threshold = int(os.environ.get("GB10_START_C", 70))
+    if temp > threshold:
+        print(f"GPU at {temp} C. Waiting for {threshold} C.", file=sys.stderr, flush=True)
+    while temp > threshold:
+        time.sleep(5)
+        temp, available, _ = sample()
+    if available < 8:
+        sys.exit("Less than 8 GiB available")
+    trace = os.environ.get("GB10_MONITOR")
+    warm = min(84, int(os.environ.get("GB10_WARM_C", 80)))
+    cooldown = min(73, warm - 5)
+    period = min(2.0, max(0.2, float(os.environ.get("GB10_INTERVAL", 1))))
+    proc = subprocess.Popen(args, start_new_session=True)
+    held = False
+
+    def interrupt(sig, frame):
+        if sig == signal.SIGINT and os.environ.get("GB10_INTERACTIVE") == "1":
+            # The child owns a different session. Only the UI interprets
+            # Ctrl-C and asks its worker to stop at a commit boundary.
+            proc.send_signal(signal.SIGINT)
+            return
+        raise SystemExit(128 + sig)
+
+    for sig in [signal.SIGTERM, signal.SIGHUP, signal.SIGINT]:
+        signal.signal(sig, interrupt)
+    try:
+        while proc.poll() is None:
+            temp, available, values = sample()
+            if trace:
+                with open(trace, "a") as f:
+                    print(f"{time.time():.2f},{available:.3f},{values}", file=f)
+            if temp >= 88 or available < 4:
+                sys.exit(f"Watchdog stopped job at {temp} C, {available:.2f} GiB free")
+            # Pause heavy fills on a warm device. The clock keeps running,
+            # so a throttled measurement still includes the entire delay.
+            if not held and temp >= warm:
+                os.killpg(proc.pid, signal.SIGSTOP)
+                held = True
+                print(f"Thermal pause at {temp} C", file=sys.stderr, flush=True)
+            elif held and temp <= cooldown:
+                os.killpg(proc.pid, signal.SIGCONT)
+                held = False
+                print(f"Thermal resume at {temp} C", file=sys.stderr, flush=True)
+            try:
+                proc.wait(timeout=period)
+            except subprocess.TimeoutExpired:
+                pass
+        return proc.returncode
+    finally:
+        if proc.poll() is None:
+            if held:
+                os.killpg(proc.pid, signal.SIGCONT)
+            os.killpg(proc.pid, signal.SIGTERM)
+            time.sleep(0.4)
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            proc.wait()
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except KeyboardInterrupt:
+        sys.exit(130)

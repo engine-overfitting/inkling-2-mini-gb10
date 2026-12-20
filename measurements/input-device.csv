@@ -1,0 +1,4 @@
+launch,ready_s,telemetry_s,samples,peak_c,min_available_gib,warm_c,resume_c,holds,host_hold_s,s_after_last_hold,peak_c_after_last_hold,time_all_replies_s
+port-short,3.895709463,666.0,325,84.0,83.004,,,0,0,,,484.142966021
+port-long,3.826198919,1736.289999962,3534,87.0,65.784,75,70,536,821.570000887,299.389999866,70.0,278.735846646
+gb10,3.743000237,1744.49000001,3579,75.0,47.782,76,71,0,0,,,509.625117958

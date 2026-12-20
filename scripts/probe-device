@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Bandwidth, MMA issue rate, launch overhead and optional local storage reads.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source scripts/env.sh
+mode=${1-}
+if (( $# > 1 )) || [[ -n $mode && $mode != --disk ]]; then
+    echo "Usage   scripts/probe-device [--disk]" >&2
+    exit 2
+fi
+mkdir -p .run
+exe=$(mktemp .run/roof.XXXXXX)
+trap 'rm -- "$exe"' EXIT
+nvcc -O3 -std=c++17 -gencode=arch=compute_121a,code=sm_121a -Xcompiler=-pthread \
+    tools/roof.cu -lcublas -o "$exe"
+scripts/gpu-run bash --noprofile --norc -eu -c '
+    "$1"
+    if [[ $2 == --disk ]]; then
+        weights="$INKLING_SNAPSHOT/model-00001-of-00001.safetensors"
+        for offset in 0 192; do
+            LC_ALL=C dd if="$weights" of=/dev/null iflag=direct bs=16M count=192 skip="$offset"
+        done
+    fi
+' probe "$exe" "$mode"

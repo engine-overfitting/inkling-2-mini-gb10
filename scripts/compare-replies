@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Under scripts/gpu-run, compare aligned continuation logits. The prefix is
+# shared except with --replay, which re-executes the complete input in each arm.
+set -euo pipefail
+if (( $# < 3 )); then
+    echo "Usage   scripts/compare-replies IMAGE MIXED.jsonl NEW-DIR [--core|--sweep] [replies.py options]" >&2
+    exit 2
+fi
+image=$(realpath "$1")
+report=$(realpath "$2")
+out=$(realpath -m "$3")
+shift 3
+# Core compares full-cache controls to the deployed profile. Useful when
+# the cost of recomputing a long input dominates the individual probes.
+# Sweep compares the smaller experimental packing to overfitting and wide.
+mode=full
+case "${1-}" in
+    --core|--sweep) mode=${1#--}; shift ;;
+esac
+cd "$(dirname "$0")/.."
+source scripts/env.sh
+bin=$(realpath "${INKLING_BIN:-$PWD/runtime/target/release/inkling-gb10}")
+mkdir "$out"
+py=$PWD/.venv/bin/python
+"$py" tools/replies.py "$image" "$report" "$@" >"$out/plan.txt"
+sha256sum "$bin" "$report" "$out/plan.txt" >"$out/sha256.txt"
+export OPENBLAS_NUM_THREADS=1
+export GB10_BF16_KV=0 GB10_PERTURB=0 GB10_GUARD=0 GB10_GREEDY_SCREEN=0
+arms=(wide noise compact four)
+if [[ ${GB10_COMPARE_THREE-} == 1 ]]; then arms+=(three); fi
+if [[ ${GB10_COMPARE_MIXED-} == 1 ]]; then arms+=(mixed); fi
+# GB10_COMPARE_FAST is the earlier name of GB10_COMPARE_OVERFITTING.
+if [[ ${GB10_COMPARE_OVERFITTING-${GB10_COMPARE_FAST-}} == 1 ]]; then arms+=(overfitting); fi
+case "$mode" in
+    core) arms=(wide noise overfitting) ;;
+    sweep) arms=(wide overfitting candidate) ;;
+esac
+printf '%s\n' "${arms[@]}" >"$out/arms.txt"
+for arm in "${arms[@]}"; do
+    mkdir "$out/$arm"
+    (
+        if [[ $arm == overfitting || $arm == candidate ]]; then
+            if [[ $arm == candidate ]]; then
+                export GB10_DENSE=5 GB10_MX=5 GB10_COLD_BITS=3
+            fi
+            export GB10_PROFILE=overfitting
+            source scripts/profile.sh
+        else
+            export GB10_DENSE=16 GB10_HEAD=16 GB10_HEAD_REFINE=0 GB10_MX=8 GB10_KV4=0 GB10_FAST_FILL=0
+        fi
+        cd "$out/$arm"
+        if [[ $arm == noise ]]; then export GB10_PERTURB=1; fi
+        if [[ $arm == compact || $arm == four || $arm == three || $arm == mixed ]]; then
+            export GB10_HEAD=8 GB10_DENSE=6 GB10_MX=6
+        fi
+        if [[ $arm == four ]]; then export GB10_KV4=1 GB10_COLD_BITS=4; fi
+        if [[ $arm == three ]]; then export GB10_KV4=1 GB10_COLD_BITS=3; fi
+        if [[ $arm == mixed ]]; then export GB10_KV4=1 GB10_COLD_BITS=43; fi
+        env | grep -E '^(GB10_|INKLING_BIN=|INKLING_SNAPSHOT=)' | sort >settings.env
+        "$bin" --probe <../plan.txt >log 2>&1 || { tail -8 log; exit 1; }
+    )
+done
+"$py" tools/quality.py "$out" "${arms[@]}" | tee "$out/quality.jsonl"
+if [[ $mode == sweep ]]; then
+    "$py" tools/quality.py "$out" overfitting candidate | tee "$out/delta.jsonl"
+elif [[ $mode == full ]]; then
+    "$py" tools/quality.py "$out" compact "${arms[@]:3}" | tee "$out/cache.jsonl"
+fi

@@ -1,0 +1,1260 @@
+{
+ "description": "Audit held-out prompts (written 2026-12-18 after the engine was frozen); same categories as speedbench-v1.",
+ "version": "audit-heldout-v1",
+ "prompts": [
+  {
+   "category": "prose",
+   "id": "prose-h01",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Write a short story about a night-shift tram driver who finds a violin left on a seat."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "prose",
+   "id": "prose-h02",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Explain to a curious teenager why the ocean is salty but rivers are not."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "prose",
+   "id": "prose-h03",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Write a farewell speech for a retiring school librarian, warm but not sentimental."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "prose",
+   "id": "prose-h04",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Describe a thunderstorm arriving over a wheat field from the point of view of a scarecrow."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "prose",
+   "id": "prose-h05",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Write a letter from a lighthouse keeper to a pen pal who lives in a desert town."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "prose",
+   "id": "prose-h06",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Compare living in a small mountain village with living in a harbor city, in an essay of several paragraphs."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "prose",
+   "id": "prose-h07",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Write a museum placard for an imaginary 16th-century navigation instrument, then a longer catalogue entry."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "prose",
+   "id": "prose-h08",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Give a practical guide for someone adopting a senior dog for the first time."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "prose",
+   "id": "prose-h09",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Write an opinion column arguing that public benches matter more than people think."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "prose",
+   "id": "prose-h10",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Tell the history of an invented board game called Tessel, from its origins to modern tournaments."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "code",
+   "id": "code-h01",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Write a Python class implementing an LRU cache with O(1) get and put, without using OrderedDict, plus tests."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "code",
+   "id": "code-h02",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Write a Rust function that parses a semantic version string into a struct and compares two versions, with unit tests."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "code",
+   "id": "code-h03",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Implement Dijkstra's shortest path in Go for a weighted directed graph given as an adjacency list, with an example main."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "code",
+   "id": "code-h04",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Write a TypeScript function that debounces another function and supports cancel and flush, with JSDoc."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "code",
+   "id": "code-h05",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Write a SQL schema for a library lending system and five example queries, including overdue loans per member."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "code",
+   "id": "code-h06",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Write a C function that reverses the words of a string in place, and explain its edge cases."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "code",
+   "id": "code-h07",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Write a Python script that walks a directory tree and reports the ten largest files with human-readable sizes."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "code",
+   "id": "code-h08",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Implement a token-bucket rate limiter in Java that is safe to call from several threads."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "code",
+   "id": "code-h09",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Write a Python generator that yields prime numbers using an incremental sieve, and benchmark code for it."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "code",
+   "id": "code-h10",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Write a Makefile for a small C project with src, include and tests directories, with debug and release targets."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "structured",
+   "id": "structured-h01",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Produce a JSON document describing a three-day conference schedule with tracks, sessions, speakers and rooms."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "structured",
+   "id": "structured-h02",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Write a YAML configuration for a fictional static site generator, covering theme, plugins, build and deploy sections."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "structured",
+   "id": "structured-h03",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Create a markdown comparison table of five imaginary electric scooters with price, range, weight, top speed and a verdict, then a summary."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "structured",
+   "id": "structured-h04",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Write a CSV with 25 rows of fictional weather station readings (station, timestamp, temperature, humidity, wind) and then describe the columns."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "structured",
+   "id": "structured-h05",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Give an OpenAPI 3 fragment in YAML for a small 'notes' service with list, create, read and delete operations."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "structured",
+   "id": "structured-h06",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Write a week-long meal plan as a markdown table with breakfast, lunch, dinner and an approximate calorie count per day."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "structured",
+   "id": "structured-h07",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Produce an XML sitemap-like document for a fictional museum website with at least 20 URLs and priorities."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "structured",
+   "id": "structured-h08",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Write a changelog in Keep a Changelog format for four releases of a fictional command-line tool."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "multilingual",
+   "id": "multilingual-h01",
+   "lang": "zh",
+   "messages": [
+    {
+     "role": "user",
+     "content": "请写一篇短文，介绍一座虚构的江南小镇在梅雨季节里的一天，要有具体的人物和细节。"
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "multilingual",
+   "id": "multilingual-h02",
+   "lang": "zh",
+   "messages": [
+    {
+     "role": "user",
+     "content": "用通俗的语言解释什么是内存带宽，以及它为什么会限制大语言模型的生成速度。"
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "multilingual",
+   "id": "multilingual-h03",
+   "lang": "ja",
+   "messages": [
+    {
+     "role": "user",
+     "content": "古い商店街にある小さな喫茶店を舞台に、常連客と店主の会話を中心とした短い物語を書いてください。"
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "multilingual",
+   "id": "multilingual-h04",
+   "lang": "ko",
+   "messages": [
+    {
+     "role": "user",
+     "content": "처음 등산을 시작하는 사람을 위한 준비물과 주의사항을 자세히 안내하는 글을 써 주세요."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "multilingual",
+   "id": "multilingual-h05",
+   "lang": "ru",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Напишите эссе о том, как изменилась жизнь небольшого северного города после открытия железной дороги."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "multilingual",
+   "id": "multilingual-h06",
+   "lang": "tr",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Küçük bir sahil kasabasında balıkçılık yapan bir ailenin bir gününü anlatan kısa bir hikâye yaz."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "multilingual",
+   "id": "multilingual-h07",
+   "lang": "nl",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Schrijf een praktische handleiding voor iemand die voor het eerst een moestuin op een balkon wil beginnen."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "multilingual",
+   "id": "multilingual-h08",
+   "lang": "vi",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Hãy viết một bài giới thiệu về một phiên chợ nổi tưởng tượng ở miền Tây, với nhiều chi tiết sinh động."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "agentic",
+   "id": "agentic-h01",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You are a support and operations assistant. Call tools when you need data. When you have enough information, answer completely."
+    },
+    {
+     "role": "user",
+     "content": "A customer named Odile Brandt says her export keeps failing. Find her ticket and tell me what is going on."
+    }
+   ],
+   "quick": false,
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "search_tickets",
+      "description": "Search the support ticket database.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "query": {
+         "type": "string"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "open",
+          "closed",
+          "any"
+         ]
+        },
+        "limit": {
+         "type": "integer"
+        }
+       },
+       "required": [
+        "query"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "get_ticket",
+      "description": "Fetch one ticket with its full history.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "ticket_id": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "ticket_id"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "send_reply",
+      "description": "Send a reply to the customer on a ticket.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "ticket_id": {
+         "type": "string"
+        },
+        "body": {
+         "type": "string"
+        },
+        "close": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "ticket_id",
+        "body"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "query_metrics",
+      "description": "Run a query against the metrics store and return a small table.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "expr": {
+         "type": "string"
+        },
+        "range_minutes": {
+         "type": "integer"
+        }
+       },
+       "required": [
+        "expr"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "category": "agentic",
+   "id": "agentic-h02",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You are a support and operations assistant. Call tools when you need data. When you have enough information, answer completely."
+    },
+    {
+     "role": "user",
+     "content": "Check whether the checkout error rate went up in the last hour and summarise."
+    },
+    {
+     "role": "assistant",
+     "content": "",
+     "tool_calls": [
+      {
+       "id": "call_1",
+       "type": "function",
+       "function": {
+        "name": "query_metrics",
+        "arguments": "{\"expr\": \"rate(checkout_errors_total[5m])\", \"range_minutes\": 60}"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "call_1",
+     "content": "t-60m 0.4/s\nt-45m 0.5/s\nt-30m 2.9/s\nt-15m 3.4/s\nt-0m 3.1/s"
+    },
+    {
+     "role": "user",
+     "content": "Now compare it with payment-gateway latency over the same period and give me a short incident note."
+    }
+   ],
+   "quick": false,
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "search_tickets",
+      "description": "Search the support ticket database.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "query": {
+         "type": "string"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "open",
+          "closed",
+          "any"
+         ]
+        },
+        "limit": {
+         "type": "integer"
+        }
+       },
+       "required": [
+        "query"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "get_ticket",
+      "description": "Fetch one ticket with its full history.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "ticket_id": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "ticket_id"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "send_reply",
+      "description": "Send a reply to the customer on a ticket.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "ticket_id": {
+         "type": "string"
+        },
+        "body": {
+         "type": "string"
+        },
+        "close": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "ticket_id",
+        "body"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "query_metrics",
+      "description": "Run a query against the metrics store and return a small table.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "expr": {
+         "type": "string"
+        },
+        "range_minutes": {
+         "type": "integer"
+        }
+       },
+       "required": [
+        "expr"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "category": "agentic",
+   "id": "agentic-h03",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You are a support and operations assistant. Call tools when you need data. When you have enough information, answer completely."
+    },
+    {
+     "role": "user",
+     "content": "Find open tickets about 'two-factor reset' and draft a reply for the oldest one."
+    },
+    {
+     "role": "assistant",
+     "content": "",
+     "tool_calls": [
+      {
+       "id": "call_1",
+       "type": "function",
+       "function": {
+        "name": "search_tickets",
+        "arguments": "{\"query\": \"two-factor reset\", \"status\": \"open\", \"limit\": 5}"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "call_1",
+     "content": "T-4821 (opened 9 days ago) Ilse Marek: cannot reset 2FA after phone change\nT-4990 (opened 3 days ago) Rui Tanaka: 2FA reset email never arrives\nT-5012 (opened 1 day ago) Per Olsen: locked out after reset"
+    },
+    {
+     "role": "assistant",
+     "content": "",
+     "tool_calls": [
+      {
+       "id": "call_2",
+       "type": "function",
+       "function": {
+        "name": "get_ticket",
+        "arguments": "{\"ticket_id\": \"T-4821\"}"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "call_2",
+     "content": "T-4821\nCustomer: Ilse Marek\nPlan: Team\nHistory:\n- day 0: customer reports new phone, old authenticator lost\n- day 1: agent asked for identity proof\n- day 2: customer sent proof (passport scan)\n- day 2..9: no agent response\nNotes: identity proof verified by compliance on day 3"
+    },
+    {
+     "role": "user",
+     "content": "Write the reply, apologise for the delay, explain the next step, and send it without closing the ticket."
+    }
+   ],
+   "quick": false,
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "search_tickets",
+      "description": "Search the support ticket database.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "query": {
+         "type": "string"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "open",
+          "closed",
+          "any"
+         ]
+        },
+        "limit": {
+         "type": "integer"
+        }
+       },
+       "required": [
+        "query"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "get_ticket",
+      "description": "Fetch one ticket with its full history.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "ticket_id": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "ticket_id"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "send_reply",
+      "description": "Send a reply to the customer on a ticket.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "ticket_id": {
+         "type": "string"
+        },
+        "body": {
+         "type": "string"
+        },
+        "close": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "ticket_id",
+        "body"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "query_metrics",
+      "description": "Run a query against the metrics store and return a small table.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "expr": {
+         "type": "string"
+        },
+        "range_minutes": {
+         "type": "integer"
+        }
+       },
+       "required": [
+        "expr"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "category": "agentic",
+   "id": "agentic-h04",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You are a support and operations assistant. Call tools when you need data. When you have enough information, answer completely."
+    },
+    {
+     "role": "user",
+     "content": "Plan how you would investigate a sudden doubling of p99 API latency using the tools you have. Then start with the first step."
+    }
+   ],
+   "quick": false,
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "search_tickets",
+      "description": "Search the support ticket database.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "query": {
+         "type": "string"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "open",
+          "closed",
+          "any"
+         ]
+        },
+        "limit": {
+         "type": "integer"
+        }
+       },
+       "required": [
+        "query"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "get_ticket",
+      "description": "Fetch one ticket with its full history.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "ticket_id": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "ticket_id"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "send_reply",
+      "description": "Send a reply to the customer on a ticket.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "ticket_id": {
+         "type": "string"
+        },
+        "body": {
+         "type": "string"
+        },
+        "close": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "ticket_id",
+        "body"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "query_metrics",
+      "description": "Run a query against the metrics store and return a small table.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "expr": {
+         "type": "string"
+        },
+        "range_minutes": {
+         "type": "integer"
+        }
+       },
+       "required": [
+        "expr"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "category": "agentic",
+   "id": "agentic-h05",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You are a support and operations assistant. Call tools when you need data. When you have enough information, answer completely."
+    },
+    {
+     "role": "user",
+     "content": "Ticket T-5100 mentions data loss. Read it and decide whether it should be escalated; explain your reasoning."
+    },
+    {
+     "role": "assistant",
+     "content": "",
+     "tool_calls": [
+      {
+       "id": "call_1",
+       "type": "function",
+       "function": {
+        "name": "get_ticket",
+        "arguments": "{\"ticket_id\": \"T-5100\"}"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "call_1",
+     "content": "T-5100\nCustomer: Brightwater Dental\nPlan: Business\nHistory:\n- 09:02 customer: 'yesterday's appointments vanished from the calendar'\n- 09:10 agent: asked for workspace id\n- 09:14 customer: ws_77120; says 43 appointments missing, staff re-entering by hand\n- 09:30 agent: sync log shows a bulk delete from integration 'CalBridge' at 23:58\nNotes: backups are retained for 30 days; restore requires engineering approval"
+    }
+   ],
+   "quick": false,
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "search_tickets",
+      "description": "Search the support ticket database.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "query": {
+         "type": "string"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "open",
+          "closed",
+          "any"
+         ]
+        },
+        "limit": {
+         "type": "integer"
+        }
+       },
+       "required": [
+        "query"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "get_ticket",
+      "description": "Fetch one ticket with its full history.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "ticket_id": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "ticket_id"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "send_reply",
+      "description": "Send a reply to the customer on a ticket.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "ticket_id": {
+         "type": "string"
+        },
+        "body": {
+         "type": "string"
+        },
+        "close": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "ticket_id",
+        "body"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "query_metrics",
+      "description": "Run a query against the metrics store and return a small table.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "expr": {
+         "type": "string"
+        },
+        "range_minutes": {
+         "type": "integer"
+        }
+       },
+       "required": [
+        "expr"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "category": "agentic",
+   "id": "agentic-h06",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You are a support and operations assistant. Call tools when you need data. When you have enough information, answer completely."
+    },
+    {
+     "role": "user",
+     "content": "Summarise what each of your tools does and give two example calls for each, as a short reference for a new teammate."
+    }
+   ],
+   "quick": false,
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "search_tickets",
+      "description": "Search the support ticket database.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "query": {
+         "type": "string"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "open",
+          "closed",
+          "any"
+         ]
+        },
+        "limit": {
+         "type": "integer"
+        }
+       },
+       "required": [
+        "query"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "get_ticket",
+      "description": "Fetch one ticket with its full history.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "ticket_id": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "ticket_id"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "send_reply",
+      "description": "Send a reply to the customer on a ticket.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "ticket_id": {
+         "type": "string"
+        },
+        "body": {
+         "type": "string"
+        },
+        "close": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "ticket_id",
+        "body"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "query_metrics",
+      "description": "Run a query against the metrics store and return a small table.",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "expr": {
+         "type": "string"
+        },
+        "range_minutes": {
+         "type": "integer"
+        }
+       },
+       "required": [
+        "expr"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "category": "longctx",
+   "id": "longctx-h01",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Warehouse ledger (fictional).\n\nEntry 0001 | steel spring | bin A-55 | Harrowfield depot | 277 units | checked by Chidi on day 2\nEntry 0002 | glass bead | bin H-43 | Oldquay depot | 707 units | checked by Bjorn on day 9\nEntry 0003 | steel spring | bin H-57 | Oldquay depot | 784 units | checked by Bjorn on day 27\nEntry 0004 | wax seal | bin A-09 | Fenwick depot | 308 units | checked by Bjorn on day 10\nEntry 0005 | steel spring | bin E-30 | Harrowfield depot | 328 units | checked by Bjorn on day 5\nEntry 0006 | wax seal | bin C-03 | Oldquay depot | 618 units | checked by Emre on day 13\nEntry 0007 | tin clasp | bin F-47 | Fenwick depot | 611 units | checked by Bjorn on day 26\nEntry 0008 | steel spring | bin A-23 | Millrace depot | 773 units | checked by Emre on day 4\nEntry 0009 | bone button | bin A-45 | Millrace depot | 457 units | checked by Fen on day 23\nEntry 0010 | bone button | bin A-46 | Fenwick depot | 524 units | checked by Emre on day 20\nEntry 0011 | oak dowel | bin C-41 | Harrowfield depot | 754 units | checked by Chidi on day 21\nEntry 0012 | tin clasp | bin H-05 | Fenwick depot | 12 units | checked by Bjorn on day 12\nEntry 0013 | silk cord | bin A-51 | Oldquay depot | 732 units | checked by Chidi on day 21\nEntry 0014 | glass bead | bin H-22 | Millrace depot | 644 units | checked by Dara on day 1\nEntry 0015 | bone button | bin F-29 | Northgate depot | 595 units | checked by Emre on day 25\nEntry 0016 | copper rivet | bin B-04 | Oldquay depot | 95 units | checked by Ama on day 1\nEntry 0017 | bone button | bin A-20 | Northgate depot | 81 units | checked by Dara on day 6\nEntry 0018 | steel spring | bin F-41 | Saltmere depot | 213 units | checked by Chidi on day 13\nEntry 0019 | bone button | bin A-52 | Northgate depot | 216 units | checked by Fen on day 14\nEntry 0020 | steel spring | bin B-04 | Millrace depot | 712 units | checked by Ama on day 13\nEntry 0021 | bone button | bin F-31 | Harrowfield depot | 263 units | checked by Fen on day 3\nEntry 0022 | steel spring | bin G-15 | Fenwick depot | 796 units | checked by Emre on day 4\nEntry 0023 | copper rivet | bin B-08 | Fenwick depot | 305 units | checked by Dara on day 22\nEntry 0024 | tin clasp | bin H-28 | Millrace depot | 124 units | checked by Chidi on day 5\nEntry 0025 | brass hinge | bin A-52 | Northgate depot | 476 units | checked by Ama on day 22\nEntry 0026 | cork stopper | bin H-56 | Millrace depot | 520 units | checked by Dara on day 24\nEntry 0027 | glass bead | bin B-35 | Millrace depot | 235 units | checked by Dara on day 16\nEntry 0028 | wax seal | bin G-47 | Oldquay depot | 678 units | checked by Ama on day 13\nEntry 0029 | steel spring | bin C-53 | Harrowfield depot | 802 units | checked by Emre on day 24\nEntry 0030 | brass hinge | bin C-47 | Fenwick depot | 625 units | checked by Chidi on day 23\nEntry 0031 | oak dowel | bin G-37 | Fenwick depot | 44 units | checked by Dara on day 10\nEntry 0032 | wax seal | bin B-44 | Oldquay depot | 806 units | checked by Ama on day 17\nEntry 0033 | felt pad | bin H-09 | Oldquay depot | 191 units | checked by Dara on day 22\nEntry 0034 | wax seal | bin C-53 | Fenwick depot | 264 units | checked by Chidi on day 16\nEntry 0035 | silk cord | bin A-22 | Oldquay depot | 343 units | checked by Dara on day 6\nEntry 0036 | copper rivet | bin F-32 | Harrowfield depot | 798 units | checked by Dara on day 27\nEntry 0037 | brass hinge | bin B-44 | Fenwick depot | 803 units | checked by Chidi on day 13\nEntry 0038 | brass hinge | bin G-03 | Millrace depot | 834 units | checked by Fen on day 10\nEntry 0039 | silk cord | bin A-38 | Saltmere depot | 547 units | checked by Fen on day 3\nEntry 0040 | glass bead | bin F-57 | Fenwick depot | 373 units | checked by Fen on day 6\nEntry 0041 | copper rivet | bin F-25 | Saltmere depot | 288 units | checked by Bjorn on day 14\nEntry 0042 | cork stopper | bin C-12 | Fenwick depot | 801 units | checked by Emre on day 24\nEntry 0043 | bone button | bin B-32 | Saltmere depot | 314 units | checked by Dara on day 5\nEntry 0044 | felt pad | bin C-11 | Saltmere depot | 272 units | checked by Dara on day 17\nEntry 0045 | linen thread | bin H-17 | Fenwick depot | 150 units | checked by Emre on day 7\nEntry 0046 | bone button | bin H-35 | Oldquay depot | 177 units | checked by Fen on day 12\nEntry 0047 | felt pad | bin G-03 | Oldquay depot | 492 units | checked by Chidi on day 18\nEntry 0048 | bone button | bin D-55 | Oldquay depot | 876 units | checked by Dara on day 23\nEntry 0049 | steel spring | bin C-28 | Millrace depot | 408 units | checked by Bjorn on day 1\nEntry 0050 | bone button | bin D-55 | Northgate depot | 441 units | checked by Emre on day 5\nEntry 0051 | cork stopper | bin C-13 | Fenwick depot | 644 units | checked by Dara on day 17\nEntry 0052 | cork stopper | bin G-09 | Harrowfield depot | 326 units | checked by Fen on day 9\nEntry 0053 | brass hinge | bin E-32 | Northgate depot | 633 units | checked by Emre on day 2\nEntry 0054 | linen thread | bin E-47 | Millrace depot | 767 units | checked by Emre on day 20\nEntry 0055 | cork stopper | bin A-05 | Saltmere depot | 236 units | checked by Fen on day 14\nEntry 0056 | silk cord | bin C-34 | Northgate depot | 564 units | checked by Ama on day 19\nEntry 0057 | brass hinge | bin G-25 | Millrace depot | 194 units | checked by Ama on day 15\nEntry 0058 | steel spring | bin E-49 | Saltmere depot | 348 units | checked by Fen on day 15\nEntry 0059 | cork stopper | bin G-20 | Oldquay depot | 591 units | checked by Emre on day 7\nEntry 0060 | tin clasp | bin D-35 | Northgate depot | 387 units | checked by Emre on day 3\n\nWhich depot appears most often, and which three entries have the largest unit counts? Then describe any patterns you notice."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "longctx",
+   "id": "longctx-h02",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Warehouse ledger (fictional).\n\nEntry 0001 | brass hinge | bin F-17 | Saltmere depot | 449 units | checked by Ama on day 9\nEntry 0002 | bone button | bin G-24 | Millrace depot | 631 units | checked by Fen on day 7\nEntry 0003 | copper rivet | bin H-27 | Millrace depot | 813 units | checked by Bjorn on day 26\nEntry 0004 | bone button | bin E-57 | Northgate depot | 428 units | checked by Dara on day 16\nEntry 0005 | cork stopper | bin G-04 | Northgate depot | 720 units | checked by Dara on day 14\nEntry 0006 | cork stopper | bin C-19 | Northgate depot | 25 units | checked by Bjorn on day 12\nEntry 0007 | steel spring | bin C-33 | Northgate depot | 871 units | checked by Chidi on day 26\nEntry 0008 | felt pad | bin C-47 | Northgate depot | 439 units | checked by Chidi on day 21\nEntry 0009 | copper rivet | bin G-27 | Fenwick depot | 438 units | checked by Fen on day 23\nEntry 0010 | wax seal | bin B-48 | Northgate depot | 89 units | checked by Ama on day 1\nEntry 0011 | copper rivet | bin E-38 | Harrowfield depot | 191 units | checked by Ama on day 11\nEntry 0012 | linen thread | bin C-39 | Northgate depot | 422 units | checked by Ama on day 15\nEntry 0013 | silk cord | bin A-34 | Millrace depot | 167 units | checked by Fen on day 27\nEntry 0014 | copper rivet | bin D-39 | Oldquay depot | 660 units | checked by Chidi on day 8\nEntry 0015 | silk cord | bin G-35 | Northgate depot | 493 units | checked by Bjorn on day 25\nEntry 0016 | bone button | bin A-56 | Harrowfield depot | 488 units | checked by Bjorn on day 3\nEntry 0017 | linen thread | bin G-58 | Northgate depot | 304 units | checked by Emre on day 14\nEntry 0018 | brass hinge | bin E-13 | Northgate depot | 456 units | checked by Emre on day 26\nEntry 0019 | cork stopper | bin B-15 | Millrace depot | 32 units | checked by Emre on day 16\nEntry 0020 | steel spring | bin H-05 | Harrowfield depot | 66 units | checked by Fen on day 1\nEntry 0021 | silk cord | bin G-43 | Oldquay depot | 168 units | checked by Fen on day 13\nEntry 0022 | oak dowel | bin A-01 | Saltmere depot | 365 units | checked by Bjorn on day 18\nEntry 0023 | oak dowel | bin B-19 | Northgate depot | 426 units | checked by Chidi on day 10\nEntry 0024 | linen thread | bin A-19 | Northgate depot | 267 units | checked by Dara on day 3\nEntry 0025 | bone button | bin A-19 | Oldquay depot | 528 units | checked by Fen on day 22\nEntry 0026 | tin clasp | bin D-35 | Saltmere depot | 89 units | checked by Chidi on day 25\nEntry 0027 | felt pad | bin G-56 | Harrowfield depot | 10 units | checked by Bjorn on day 24\nEntry 0028 | oak dowel | bin C-11 | Fenwick depot | 483 units | checked by Fen on day 14\nEntry 0029 | oak dowel | bin F-11 | Saltmere depot | 663 units | checked by Ama on day 13\nEntry 0030 | bone button | bin G-37 | Saltmere depot | 688 units | checked by Chidi on day 19\nEntry 0031 | linen thread | bin H-06 | Fenwick depot | 536 units | checked by Ama on day 4\nEntry 0032 | tin clasp | bin D-30 | Harrowfield depot | 824 units | checked by Bjorn on day 5\nEntry 0033 | cork stopper | bin B-48 | Harrowfield depot | 625 units | checked by Fen on day 8\nEntry 0034 | silk cord | bin F-58 | Harrowfield depot | 99 units | checked by Emre on day 16\nEntry 0035 | glass bead | bin C-11 | Millrace depot | 100 units | checked by Fen on day 18\nEntry 0036 | copper rivet | bin D-23 | Harrowfield depot | 178 units | checked by Dara on day 25\nEntry 0037 | brass hinge | bin F-09 | Saltmere depot | 691 units | checked by Emre on day 20\nEntry 0038 | tin clasp | bin A-35 | Harrowfield depot | 610 units | checked by Ama on day 22\nEntry 0039 | felt pad | bin C-45 | Northgate depot | 408 units | checked by Emre on day 26\nEntry 0040 | wax seal | bin B-47 | Millrace depot | 778 units | checked by Ama on day 15\nEntry 0041 | felt pad | bin C-04 | Harrowfield depot | 838 units | checked by Bjorn on day 16\nEntry 0042 | linen thread | bin H-49 | Northgate depot | 859 units | checked by Ama on day 20\nEntry 0043 | steel spring | bin B-17 | Saltmere depot | 700 units | checked by Dara on day 16\nEntry 0044 | glass bead | bin E-32 | Oldquay depot | 533 units | checked by Dara on day 26\nEntry 0045 | bone button | bin B-58 | Millrace depot | 781 units | checked by Chidi on day 11\nEntry 0046 | brass hinge | bin E-56 | Northgate depot | 589 units | checked by Emre on day 3\nEntry 0047 | glass bead | bin F-58 | Millrace depot | 220 units | checked by Dara on day 7\nEntry 0048 | bone button | bin G-25 | Harrowfield depot | 533 units | checked by Dara on day 17\nEntry 0049 | oak dowel | bin H-09 | Fenwick depot | 386 units | checked by Dara on day 21\nEntry 0050 | silk cord | bin F-22 | Saltmere depot | 650 units | checked by Fen on day 18\nEntry 0051 | glass bead | bin F-11 | Oldquay depot | 231 units | checked by Fen on day 13\nEntry 0052 | wax seal | bin A-57 | Fenwick depot | 150 units | checked by Fen on day 12\nEntry 0053 | tin clasp | bin G-50 | Harrowfield depot | 334 units | checked by Dara on day 1\nEntry 0054 | linen thread | bin F-10 | Saltmere depot | 160 units | checked by Ama on day 1\nEntry 0055 | felt pad | bin G-45 | Saltmere depot | 895 units | checked by Fen on day 27\nEntry 0056 | oak dowel | bin H-44 | Millrace depot | 468 units | checked by Ama on day 19\nEntry 0057 | wax seal | bin E-59 | Oldquay depot | 379 units | checked by Fen on day 18\nEntry 0058 | silk cord | bin H-49 | Oldquay depot | 811 units | checked by Chidi on day 15\nEntry 0059 | glass bead | bin C-36 | Saltmere depot | 128 units | checked by Emre on day 16\nEntry 0060 | felt pad | bin C-42 | Northgate depot | 818 units | checked by Fen on day 3\nEntry 0061 | glass bead | bin A-19 | Harrowfield depot | 436 units | checked by Ama on day 10\nEntry 0062 | cork stopper | bin E-10 | Harrowfield depot | 238 units | checked by Dara on day 1\nEntry 0063 | cork stopper | bin B-18 | Harrowfield depot | 323 units | checked by Ama on day 1\nEntry 0064 | tin clasp | bin A-43 | Oldquay depot | 436 units | checked by Bjorn on day 17\nEntry 0065 | tin clasp | bin A-41 | Northgate depot | 777 units | checked by Ama on day 21\nEntry 0066 | oak dowel | bin D-41 | Saltmere depot | 614 units | checked by Fen on day 26\nEntry 0067 | felt pad | bin D-26 | Fenwick depot | 454 units | checked by Dara on day 25\nEntry 0068 | felt pad | bin B-23 | Northgate depot | 642 units | checked by Bjorn on day 27\nEntry 0069 | oak dowel | bin A-01 | Millrace depot | 321 units | checked by Fen on day 15\nEntry 0070 | linen thread | bin H-03 | Millrace depot | 237 units | checked by Emre on day 19\nEntry 0071 | bone button | bin F-33 | Northgate depot | 162 units | checked by Dara on day 16\nEntry 0072 | cork stopper | bin C-58 | Northgate depot | 550 units | checked by Bjorn on day 17\nEntry 0073 | cork stopper | bin G-04 | Oldquay depot | 454 units | checked by Ama on day 27\nEntry 0074 | steel spring | bin C-39 | Harrowfield depot | 94 units | checked by Bjorn on day 27\nEntry 0075 | tin clasp | bin B-39 | Northgate depot | 317 units | checked by Fen on day 13\nEntry 0076 | wax seal | bin B-49 | Harrowfield depot | 612 units | checked by Bjorn on day 15\nEntry 0077 | brass hinge | bin E-54 | Oldquay depot | 415 units | checked by Emre on day 10\nEntry 0078 | silk cord | bin D-13 | Northgate depot | 327 units | checked by Chidi on day 22\nEntry 0079 | glass bead | bin C-54 | Northgate depot | 324 units | checked by Emre on day 18\nEntry 0080 | glass bead | bin G-21 | Oldquay depot | 23 units | checked by Fen on day 13\nEntry 0081 | silk cord | bin G-47 | Oldquay depot | 109 units | checked by Bjorn on day 16\nEntry 0082 | glass bead | bin B-40 | Oldquay depot | 407 units | checked by Dara on day 4\nEntry 0083 | brass hinge | bin D-51 | Saltmere depot | 737 units | checked by Ama on day 24\nEntry 0084 | cork stopper | bin H-42 | Fenwick depot | 357 units | checked by Emre on day 21\nEntry 0085 | linen thread | bin B-50 | Millrace depot | 475 units | checked by Emre on day 19\nEntry 0086 | cork stopper | bin H-07 | Millrace depot | 392 units | checked by Dara on day 5\nEntry 0087 | brass hinge | bin H-39 | Millrace depot | 32 units | checked by Chidi on day 26\nEntry 0088 | wax seal | bin A-02 | Fenwick depot | 884 units | checked by Fen on day 15\nEntry 0089 | bone button | bin E-24 | Fenwick depot | 203 units | checked by Emre on day 3\nEntry 0090 | bone button | bin B-30 | Fenwick depot | 866 units | checked by Bjorn on day 6\nEntry 0091 | glass bead | bin D-28 | Harrowfield depot | 488 units | checked by Fen on day 9\nEntry 0092 | brass hinge | bin E-06 | Millrace depot | 461 units | checked by Ama on day 25\nEntry 0093 | copper rivet | bin G-56 | Fenwick depot | 194 units | checked by Fen on day 4\nEntry 0094 | cork stopper | bin E-54 | Harrowfield depot | 294 units | checked by Bjorn on day 27\nEntry 0095 | bone button | bin A-03 | Fenwick depot | 420 units | checked by Fen on day 13\nEntry 0096 | copper rivet | bin D-35 | Northgate depot | 385 units | checked by Dara on day 14\nEntry 0097 | felt pad | bin F-52 | Harrowfield depot | 442 units | checked by Ama on day 3\nEntry 0098 | glass bead | bin H-03 | Saltmere depot | 322 units | checked by Chidi on day 25\nEntry 0099 | bone button | bin F-28 | Northgate depot | 397 units | checked by Ama on day 19\nEntry 0100 | glass bead | bin B-14 | Oldquay depot | 270 units | checked by Emre on day 24\nEntry 0101 | cork stopper | bin G-44 | Oldquay depot | 868 units | checked by Dara on day 11\nEntry 0102 | brass hinge | bin G-10 | Fenwick depot | 810 units | checked by Emre on day 8\nEntry 0103 | oak dowel | bin C-35 | Northgate depot | 383 units | checked by Dara on day 6\nEntry 0104 | glass bead | bin E-26 | Millrace depot | 82 units | checked by Bjorn on day 13\nEntry 0105 | bone button | bin F-24 | Saltmere depot | 638 units | checked by Dara on day 20\nEntry 0106 | silk cord | bin B-36 | Harrowfield depot | 378 units | checked by Bjorn on day 17\nEntry 0107 | tin clasp | bin F-49 | Saltmere depot | 305 units | checked by Ama on day 23\nEntry 0108 | wax seal | bin F-02 | Saltmere depot | 470 units | checked by Dara on day 10\nEntry 0109 | steel spring | bin G-08 | Saltmere depot | 201 units | checked by Ama on day 19\nEntry 0110 | copper rivet | bin G-53 | Northgate depot | 623 units | checked by Ama on day 15\nEntry 0111 | oak dowel | bin A-46 | Fenwick depot | 682 units | checked by Bjorn on day 9\nEntry 0112 | glass bead | bin H-14 | Saltmere depot | 479 units | checked by Chidi on day 16\nEntry 0113 | tin clasp | bin E-43 | Fenwick depot | 702 units | checked by Chidi on day 20\nEntry 0114 | tin clasp | bin D-13 | Millrace depot | 283 units | checked by Bjorn on day 25\nEntry 0115 | steel spring | bin H-07 | Northgate depot | 51 units | checked by Dara on day 11\nEntry 0116 | copper rivet | bin B-55 | Fenwick depot | 725 units | checked by Emre on day 27\nEntry 0117 | tin clasp | bin F-27 | Northgate depot | 467 units | checked by Chidi on day 22\nEntry 0118 | silk cord | bin B-41 | Millrace depot | 158 units | checked by Bjorn on day 19\nEntry 0119 | oak dowel | bin F-30 | Oldquay depot | 170 units | checked by Bjorn on day 23\nEntry 0120 | linen thread | bin A-21 | Harrowfield depot | 296 units | checked by Dara on day 22\nEntry 0121 | bone button | bin B-33 | Northgate depot | 621 units | checked by Fen on day 10\nEntry 0122 | cork stopper | bin A-48 | Oldquay depot | 555 units | checked by Emre on day 7\nEntry 0123 | felt pad | bin F-24 | Harrowfield depot | 392 units | checked by Chidi on day 22\nEntry 0124 | copper rivet | bin A-12 | Northgate depot | 215 units | checked by Ama on day 20\nEntry 0125 | tin clasp | bin F-08 | Northgate depot | 393 units | checked by Emre on day 7\nEntry 0126 | silk cord | bin F-59 | Millrace depot | 757 units | checked by Fen on day 27\nEntry 0127 | steel spring | bin B-20 | Saltmere depot | 190 units | checked by Emre on day 27\nEntry 0128 | steel spring | bin C-33 | Oldquay depot | 603 units | checked by Bjorn on day 20\nEntry 0129 | cork stopper | bin A-32 | Saltmere depot | 87 units | checked by Chidi on day 27\nEntry 0130 | felt pad | bin H-17 | Fenwick depot | 669 units | checked by Bjorn on day 19\nEntry 0131 | bone button | bin E-47 | Saltmere depot | 615 units | checked by Dara on day 26\nEntry 0132 | cork stopper | bin A-21 | Northgate depot | 579 units | checked by Dara on day 16\nEntry 0133 | silk cord | bin H-15 | Oldquay depot | 661 units | checked by Chidi on day 8\nEntry 0134 | brass hinge | bin H-48 | Millrace depot | 816 units | checked by Dara on day 26\nEntry 0135 | glass bead | bin C-13 | Saltmere depot | 488 units | checked by Ama on day 11\nEntry 0136 | tin clasp | bin A-39 | Millrace depot | 725 units | checked by Bjorn on day 24\nEntry 0137 | linen thread | bin C-40 | Oldquay depot | 71 units | checked by Fen on day 1\nEntry 0138 | brass hinge | bin F-51 | Northgate depot | 383 units | checked by Bjorn on day 1\nEntry 0139 | steel spring | bin D-36 | Fenwick depot | 599 units | checked by Chidi on day 21\nEntry 0140 | cork stopper | bin G-51 | Saltmere depot | 777 units | checked by Dara on day 19\n\nWrite a short audit report on this ledger: totals per depot (approximate is fine), anything unusual, and recommendations."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "longctx",
+   "id": "longctx-h03",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Minutes of a parish council (fictional).\n\nItem 1. On the flood wall, the clerk proposed a two-week delay; the clerk objected, citing cost. The matter was referred to the finance group.\nItem 2. On the bus timetable, the clerk proposed a site visit; Councillor Lindqvist objected, citing a lack of volunteers. The matter was deferred.\nItem 3. On the spring fair, Councillor Abara proposed an extra 400 in funding; Councillor Abara objected, citing safety concerns. The matter was referred to the finance group.\nItem 4. On the flood wall, Mr. Tessier proposed a two-week delay; the clerk objected, citing a lack of volunteers. The matter was deferred.\nItem 5. On the allotment waiting list, Dr. Kowalczyk proposed moving it to the next quarter; Mr. Tessier objected, citing safety concerns. The matter was withdrawn.\nItem 6. On the youth club grant, Dr. Kowalczyk proposed a two-week delay; Dr. Kowalczyk objected, citing timing. The matter was deferred.\nItem 7. On the allotment waiting list, Dr. Kowalczyk proposed moving it to the next quarter; Councillor Lindqvist objected, citing safety concerns. The matter was deferred.\nItem 8. On the roof repair, the clerk proposed a two-week delay; Councillor Abara objected, citing timing. The matter was referred to the finance group.\nItem 9. On the bus timetable, Dr. Kowalczyk proposed a public consultation; the clerk objected, citing timing. The matter was deferred.\nItem 10. On the library hours, the clerk proposed an extra 400 in funding; Ms. Oyelaran objected, citing timing. The matter was carried unanimously.\nItem 11. On the street lighting, Councillor Lindqvist proposed an extra 400 in funding; Councillor Lindqvist objected, citing cost. The matter was carried unanimously.\nItem 12. On the youth club grant, Dr. Kowalczyk proposed moving it to the next quarter; Ms. Oyelaran objected, citing a lack of volunteers. The matter was carried 5-2.\nItem 13. On the bus timetable, the clerk proposed an extra 400 in funding; Mr. Tessier objected, citing timing. The matter was carried unanimously.\nItem 14. On the spring fair, Dr. Kowalczyk proposed moving it to the next quarter; the clerk objected, citing cost. The matter was carried 5-2.\nItem 15. On the youth club grant, Mr. Tessier proposed an extra 400 in funding; Ms. Oyelaran objected, citing safety concerns. The matter was withdrawn.\nItem 16. On the street lighting, Councillor Abara proposed a public consultation; Dr. Kowalczyk objected, citing the previous year's overspend. The matter was carried unanimously.\nItem 17. On the street lighting, Dr. Kowalczyk proposed a public consultation; Councillor Abara objected, citing the previous year's overspend. The matter was carried unanimously.\nItem 18. On the roof repair, Councillor Lindqvist proposed moving it to the next quarter; Councillor Abara objected, citing safety concerns. The matter was withdrawn.\nItem 19. On the spring fair, Councillor Abara proposed a site visit; Dr. Kowalczyk objected, citing cost. The matter was deferred.\nItem 20. On the bus timetable, Ms. Oyelaran proposed a site visit; Mr. Tessier objected, citing a lack of volunteers. The matter was carried unanimously.\nItem 21. On the library hours, Mr. Tessier proposed moving it to the next quarter; Councillor Lindqvist objected, citing a lack of volunteers. The matter was carried unanimously.\nItem 22. On the bus timetable, Mr. Tessier proposed a public consultation; Dr. Kowalczyk objected, citing cost. The matter was carried 5-2.\nItem 23. On the flood wall, the clerk proposed a public consultation; Councillor Abara objected, citing cost. The matter was deferred.\nItem 24. On the bus timetable, Dr. Kowalczyk proposed a site visit; the clerk objected, citing cost. The matter was carried 5-2.\nItem 25. On the bus timetable, Councillor Lindqvist proposed moving it to the next quarter; the clerk objected, citing cost. The matter was deferred.\nItem 26. On the flood wall, Councillor Lindqvist proposed a site visit; Dr. Kowalczyk objected, citing the previous year's overspend. The matter was carried 5-2.\nItem 27. On the youth club grant, Dr. Kowalczyk proposed a public consultation; Mr. Tessier objected, citing safety concerns. The matter was withdrawn.\nItem 28. On the youth club grant, Councillor Abara proposed a site visit; Dr. Kowalczyk objected, citing cost. The matter was referred to the finance group.\nItem 29. On the bus timetable, Ms. Oyelaran proposed a public consultation; Ms. Oyelaran objected, citing the previous year's overspend. The matter was referred to the finance group.\nItem 30. On the library hours, Ms. Oyelaran proposed a public consultation; Dr. Kowalczyk objected, citing safety concerns. The matter was carried 5-2.\nItem 31. On the spring fair, the clerk proposed moving it to the next quarter; Councillor Abara objected, citing a lack of volunteers. The matter was carried unanimously.\nItem 32. On the allotment waiting list, Councillor Abara proposed a two-week delay; Dr. Kowalczyk objected, citing safety concerns. The matter was referred to the finance group.\nItem 33. On the spring fair, Ms. Oyelaran proposed a site visit; Ms. Oyelaran objected, citing a lack of volunteers. The matter was withdrawn.\nItem 34. On the library hours, Councillor Lindqvist proposed moving it to the next quarter; Dr. Kowalczyk objected, citing the previous year's overspend. The matter was referred to the finance group.\nItem 35. On the street lighting, Dr. Kowalczyk proposed a two-week delay; Councillor Abara objected, citing cost. The matter was carried unanimously.\nItem 36. On the spring fair, Mr. Tessier proposed a site visit; Dr. Kowalczyk objected, citing cost. The matter was referred to the finance group.\nItem 37. On the street lighting, the clerk proposed a two-week delay; Mr. Tessier objected, citing a lack of volunteers. The matter was withdrawn.\nItem 38. On the youth club grant, Councillor Lindqvist proposed a public consultation; Ms. Oyelaran objected, citing cost. The matter was carried 5-2.\nItem 39. On the flood wall, the clerk proposed moving it to the next quarter; the clerk objected, citing timing. The matter was carried 5-2.\nItem 40. On the spring fair, Councillor Abara proposed a site visit; Councillor Lindqvist objected, citing safety concerns. The matter was deferred.\n\nSummarise the meeting for the village newsletter in a friendly tone."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "longctx",
+   "id": "longctx-h04",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Minutes of a parish council (fictional).\n\nItem 1. On the flood wall, Dr. Kowalczyk proposed a public consultation; Councillor Lindqvist objected, citing cost. The matter was carried 5-2.\nItem 2. On the spring fair, Councillor Abara proposed moving it to the next quarter; the clerk objected, citing cost. The matter was withdrawn.\nItem 3. On the library hours, Dr. Kowalczyk proposed moving it to the next quarter; Councillor Lindqvist objected, citing timing. The matter was deferred.\nItem 4. On the roof repair, Councillor Abara proposed moving it to the next quarter; Dr. Kowalczyk objected, citing timing. The matter was carried unanimously.\nItem 5. On the roof repair, Mr. Tessier proposed a site visit; the clerk objected, citing safety concerns. The matter was referred to the finance group.\nItem 6. On the allotment waiting list, the clerk proposed a public consultation; Dr. Kowalczyk objected, citing timing. The matter was withdrawn.\nItem 7. On the roof repair, Mr. Tessier proposed a two-week delay; Councillor Lindqvist objected, citing a lack of volunteers. The matter was carried 5-2.\nItem 8. On the flood wall, the clerk proposed an extra 400 in funding; the clerk objected, citing timing. The matter was deferred.\nItem 9. On the spring fair, Ms. Oyelaran proposed a site visit; Councillor Lindqvist objected, citing a lack of volunteers. The matter was carried 5-2.\nItem 10. On the bus timetable, the clerk proposed a public consultation; Ms. Oyelaran objected, citing the previous year's overspend. The matter was withdrawn.\nItem 11. On the bus timetable, the clerk proposed an extra 400 in funding; Councillor Lindqvist objected, citing timing. The matter was referred to the finance group.\nItem 12. On the allotment waiting list, Ms. Oyelaran proposed a public consultation; Ms. Oyelaran objected, citing timing. The matter was carried unanimously.\nItem 13. On the library hours, Councillor Lindqvist proposed a two-week delay; Ms. Oyelaran objected, citing the previous year's overspend. The matter was deferred.\nItem 14. On the library hours, Dr. Kowalczyk proposed an extra 400 in funding; Dr. Kowalczyk objected, citing cost. The matter was withdrawn.\nItem 15. On the allotment waiting list, Councillor Abara proposed a public consultation; the clerk objected, citing timing. The matter was carried 5-2.\nItem 16. On the street lighting, Mr. Tessier proposed a two-week delay; Mr. Tessier objected, citing cost. The matter was referred to the finance group.\nItem 17. On the street lighting, Dr. Kowalczyk proposed moving it to the next quarter; Ms. Oyelaran objected, citing timing. The matter was deferred.\nItem 18. On the roof repair, the clerk proposed moving it to the next quarter; Mr. Tessier objected, citing the previous year's overspend. The matter was deferred.\nItem 19. On the allotment waiting list, Councillor Lindqvist proposed a two-week delay; Dr. Kowalczyk objected, citing a lack of volunteers. The matter was carried 5-2.\nItem 20. On the library hours, Councillor Lindqvist proposed a two-week delay; Ms. Oyelaran objected, citing the previous year's overspend. The matter was carried unanimously.\nItem 21. On the bus timetable, Dr. Kowalczyk proposed a two-week delay; Councillor Lindqvist objected, citing safety concerns. The matter was withdrawn.\nItem 22. On the bus timetable, the clerk proposed a public consultation; Councillor Lindqvist objected, citing safety concerns. The matter was carried 5-2.\nItem 23. On the bus timetable, Ms. Oyelaran proposed moving it to the next quarter; Dr. Kowalczyk objected, citing the previous year's overspend. The matter was deferred.\nItem 24. On the youth club grant, Councillor Lindqvist proposed moving it to the next quarter; Dr. Kowalczyk objected, citing timing. The matter was deferred.\nItem 25. On the flood wall, Ms. Oyelaran proposed moving it to the next quarter; Dr. Kowalczyk objected, citing cost. The matter was referred to the finance group.\nItem 26. On the library hours, Mr. Tessier proposed moving it to the next quarter; the clerk objected, citing a lack of volunteers. The matter was referred to the finance group.\nItem 27. On the library hours, Ms. Oyelaran proposed moving it to the next quarter; Councillor Abara objected, citing the previous year's overspend. The matter was referred to the finance group.\nItem 28. On the library hours, Mr. Tessier proposed a public consultation; Dr. Kowalczyk objected, citing timing. The matter was withdrawn.\nItem 29. On the roof repair, Councillor Lindqvist proposed an extra 400 in funding; Councillor Abara objected, citing timing. The matter was referred to the finance group.\nItem 30. On the spring fair, Ms. Oyelaran proposed a site visit; Ms. Oyelaran objected, citing safety concerns. The matter was withdrawn.\nItem 31. On the spring fair, Dr. Kowalczyk proposed a two-week delay; Mr. Tessier objected, citing a lack of volunteers. The matter was withdrawn.\nItem 32. On the street lighting, Dr. Kowalczyk proposed moving it to the next quarter; Mr. Tessier objected, citing the previous year's overspend. The matter was carried unanimously.\nItem 33. On the roof repair, the clerk proposed a two-week delay; Ms. Oyelaran objected, citing safety concerns. The matter was referred to the finance group.\nItem 34. On the flood wall, Councillor Abara proposed an extra 400 in funding; Ms. Oyelaran objected, citing timing. The matter was carried unanimously.\nItem 35. On the allotment waiting list, the clerk proposed a public consultation; Councillor Abara objected, citing the previous year's overspend. The matter was carried unanimously.\nItem 36. On the bus timetable, Mr. Tessier proposed moving it to the next quarter; Dr. Kowalczyk objected, citing safety concerns. The matter was withdrawn.\nItem 37. On the allotment waiting list, Councillor Lindqvist proposed a two-week delay; Ms. Oyelaran objected, citing a lack of volunteers. The matter was referred to the finance group.\nItem 38. On the street lighting, Mr. Tessier proposed a site visit; Dr. Kowalczyk objected, citing a lack of volunteers. The matter was withdrawn.\nItem 39. On the bus timetable, Ms. Oyelaran proposed an extra 400 in funding; Councillor Lindqvist objected, citing cost. The matter was carried 5-2.\nItem 40. On the allotment waiting list, Dr. Kowalczyk proposed moving it to the next quarter; Dr. Kowalczyk objected, citing safety concerns. The matter was deferred.\nItem 41. On the flood wall, Councillor Abara proposed moving it to the next quarter; Councillor Lindqvist objected, citing cost. The matter was deferred.\nItem 42. On the roof repair, the clerk proposed an extra 400 in funding; Ms. Oyelaran objected, citing safety concerns. The matter was carried 5-2.\nItem 43. On the flood wall, Councillor Abara proposed moving it to the next quarter; the clerk objected, citing safety concerns. The matter was referred to the finance group.\nItem 44. On the allotment waiting list, Dr. Kowalczyk proposed moving it to the next quarter; Mr. Tessier objected, citing safety concerns. The matter was deferred.\nItem 45. On the library hours, Councillor Lindqvist proposed an extra 400 in funding; Councillor Abara objected, citing a lack of volunteers. The matter was carried unanimously.\nItem 46. On the library hours, Dr. Kowalczyk proposed a two-week delay; Ms. Oyelaran objected, citing the previous year's overspend. The matter was withdrawn.\nItem 47. On the library hours, Councillor Lindqvist proposed a two-week delay; the clerk objected, citing safety concerns. The matter was carried 5-2.\nItem 48. On the spring fair, Councillor Abara proposed a site visit; Ms. Oyelaran objected, citing timing. The matter was carried unanimously.\nItem 49. On the library hours, Mr. Tessier proposed an extra 400 in funding; Councillor Abara objected, citing cost. The matter was withdrawn.\nItem 50. On the spring fair, Mr. Tessier proposed moving it to the next quarter; Mr. Tessier objected, citing the previous year's overspend. The matter was withdrawn.\nItem 51. On the street lighting, Mr. Tessier proposed a public consultation; Councillor Lindqvist objected, citing cost. The matter was withdrawn.\nItem 52. On the library hours, Councillor Lindqvist proposed an extra 400 in funding; Councillor Abara objected, citing timing. The matter was referred to the finance group.\nItem 53. On the youth club grant, Dr. Kowalczyk proposed a site visit; Councillor Lindqvist objected, citing the previous year's overspend. The matter was carried unanimously.\nItem 54. On the library hours, Councillor Abara proposed an extra 400 in funding; the clerk objected, citing the previous year's overspend. The matter was withdrawn.\nItem 55. On the library hours, Councillor Abara proposed a two-week delay; Councillor Abara objected, citing timing. The matter was referred to the finance group.\nItem 56. On the spring fair, Mr. Tessier proposed an extra 400 in funding; Ms. Oyelaran objected, citing a lack of volunteers. The matter was referred to the finance group.\nItem 57. On the street lighting, the clerk proposed a site visit; Ms. Oyelaran objected, citing a lack of volunteers. The matter was deferred.\nItem 58. On the allotment waiting list, Dr. Kowalczyk proposed an extra 400 in funding; Dr. Kowalczyk objected, citing the previous year's overspend. The matter was withdrawn.\nItem 59. On the street lighting, Councillor Lindqvist proposed a two-week delay; Councillor Lindqvist objected, citing a lack of volunteers. The matter was referred to the finance group.\nItem 60. On the flood wall, Councillor Abara proposed a two-week delay; Councillor Abara objected, citing cost. The matter was referred to the finance group.\nItem 61. On the allotment waiting list, Dr. Kowalczyk proposed a site visit; Mr. Tessier objected, citing cost. The matter was deferred.\nItem 62. On the youth club grant, Councillor Abara proposed a public consultation; Mr. Tessier objected, citing a lack of volunteers. The matter was withdrawn.\nItem 63. On the street lighting, the clerk proposed a public consultation; Councillor Abara objected, citing safety concerns. The matter was referred to the finance group.\nItem 64. On the street lighting, Mr. Tessier proposed a site visit; Ms. Oyelaran objected, citing a lack of volunteers. The matter was withdrawn.\nItem 65. On the bus timetable, Dr. Kowalczyk proposed a public consultation; Councillor Abara objected, citing the previous year's overspend. The matter was referred to the finance group.\nItem 66. On the library hours, Mr. Tessier proposed a site visit; Mr. Tessier objected, citing the previous year's overspend. The matter was deferred.\nItem 67. On the roof repair, Dr. Kowalczyk proposed an extra 400 in funding; Councillor Lindqvist objected, citing cost. The matter was referred to the finance group.\nItem 68. On the roof repair, Councillor Lindqvist proposed moving it to the next quarter; Councillor Lindqvist objected, citing a lack of volunteers. The matter was withdrawn.\nItem 69. On the allotment waiting list, Councillor Abara proposed moving it to the next quarter; Councillor Abara objected, citing the previous year's overspend. The matter was deferred.\nItem 70. On the youth club grant, Dr. Kowalczyk proposed a public consultation; Ms. Oyelaran objected, citing timing. The matter was carried 5-2.\nItem 71. On the roof repair, Councillor Lindqvist proposed a two-week delay; Councillor Lindqvist objected, citing a lack of volunteers. The matter was referred to the finance group.\nItem 72. On the library hours, Ms. Oyelaran proposed a public consultation; Mr. Tessier objected, citing cost. The matter was carried 5-2.\nItem 73. On the spring fair, Dr. Kowalczyk proposed a two-week delay; Councillor Abara objected, citing safety concerns. The matter was referred to the finance group.\nItem 74. On the flood wall, Dr. Kowalczyk proposed a site visit; the clerk objected, citing a lack of volunteers. The matter was referred to the finance group.\nItem 75. On the allotment waiting list, Dr. Kowalczyk proposed a site visit; Councillor Lindqvist objected, citing cost. The matter was carried unanimously.\nItem 76. On the allotment waiting list, Ms. Oyelaran proposed an extra 400 in funding; the clerk objected, citing safety concerns. The matter was referred to the finance group.\nItem 77. On the spring fair, Councillor Lindqvist proposed moving it to the next quarter; Councillor Lindqvist objected, citing timing. The matter was referred to the finance group.\nItem 78. On the youth club grant, Mr. Tessier proposed a public consultation; Councillor Abara objected, citing timing. The matter was carried unanimously.\nItem 79. On the allotment waiting list, Councillor Lindqvist proposed an extra 400 in funding; the clerk objected, citing timing. The matter was carried 5-2.\nItem 80. On the flood wall, the clerk proposed an extra 400 in funding; Councillor Lindqvist objected, citing timing. The matter was withdrawn.\nItem 81. On the youth club grant, Councillor Abara proposed a two-week delay; the clerk objected, citing safety concerns. The matter was referred to the finance group.\nItem 82. On the youth club grant, Ms. Oyelaran proposed a public consultation; the clerk objected, citing safety concerns. The matter was carried 5-2.\nItem 83. On the bus timetable, Ms. Oyelaran proposed moving it to the next quarter; Ms. Oyelaran objected, citing the previous year's overspend. The matter was carried 5-2.\nItem 84. On the spring fair, Mr. Tessier proposed an extra 400 in funding; the clerk objected, citing the previous year's overspend. The matter was carried unanimously.\nItem 85. On the allotment waiting list, the clerk proposed a two-week delay; Ms. Oyelaran objected, citing a lack of volunteers. The matter was carried 5-2.\nItem 86. On the youth club grant, Dr. Kowalczyk proposed a public consultation; Councillor Abara objected, citing timing. The matter was referred to the finance group.\nItem 87. On the allotment waiting list, Councillor Lindqvist proposed a public consultation; the clerk objected, citing timing. The matter was withdrawn.\nItem 88. On the allotment waiting list, Councillor Abara proposed moving it to the next quarter; Mr. Tessier objected, citing the previous year's overspend. The matter was carried unanimously.\nItem 89. On the youth club grant, Mr. Tessier proposed moving it to the next quarter; the clerk objected, citing a lack of volunteers. The matter was carried 5-2.\nItem 90. On the spring fair, Dr. Kowalczyk proposed a two-week delay; the clerk objected, citing cost. The matter was carried unanimously.\nItem 91. On the youth club grant, Councillor Lindqvist proposed a two-week delay; the clerk objected, citing cost. The matter was carried 5-2.\nItem 92. On the bus timetable, the clerk proposed moving it to the next quarter; Ms. Oyelaran objected, citing cost. The matter was withdrawn.\nItem 93. On the spring fair, Councillor Abara proposed a site visit; Councillor Lindqvist objected, citing timing. The matter was carried unanimously.\nItem 94. On the allotment waiting list, Ms. Oyelaran proposed a public consultation; Mr. Tessier objected, citing the previous year's overspend. The matter was deferred.\nItem 95. On the bus timetable, Ms. Oyelaran proposed moving it to the next quarter; Councillor Lindqvist objected, citing cost. The matter was deferred.\nItem 96. On the youth club grant, Mr. Tessier proposed a two-week delay; Councillor Abara objected, citing safety concerns. The matter was carried unanimously.\nItem 97. On the allotment waiting list, the clerk proposed an extra 400 in funding; Dr. Kowalczyk objected, citing cost. The matter was deferred.\nItem 98. On the library hours, Dr. Kowalczyk proposed a public consultation; Ms. Oyelaran objected, citing cost. The matter was deferred.\nItem 99. On the allotment waiting list, Councillor Lindqvist proposed moving it to the next quarter; the clerk objected, citing safety concerns. The matter was withdrawn.\nItem 100. On the youth club grant, Dr. Kowalczyk proposed a public consultation; Dr. Kowalczyk objected, citing safety concerns. The matter was carried 5-2.\nItem 101. On the spring fair, Councillor Abara proposed an extra 400 in funding; Councillor Lindqvist objected, citing a lack of volunteers. The matter was carried unanimously.\nItem 102. On the street lighting, Dr. Kowalczyk proposed a two-week delay; Dr. Kowalczyk objected, citing safety concerns. The matter was carried 5-2.\nItem 103. On the flood wall, Councillor Abara proposed a two-week delay; Mr. Tessier objected, citing timing. The matter was withdrawn.\nItem 104. On the library hours, Dr. Kowalczyk proposed an extra 400 in funding; Councillor Abara objected, citing timing. The matter was carried unanimously.\nItem 105. On the flood wall, Councillor Lindqvist proposed an extra 400 in funding; Councillor Abara objected, citing cost. The matter was carried unanimously.\nItem 106. On the bus timetable, Councillor Abara proposed an extra 400 in funding; Mr. Tessier objected, citing a lack of volunteers. The matter was carried 5-2.\nItem 107. On the allotment waiting list, Councillor Lindqvist proposed an extra 400 in funding; Councillor Abara objected, citing timing. The matter was referred to the finance group.\nItem 108. On the allotment waiting list, Mr. Tessier proposed a two-week delay; the clerk objected, citing cost. The matter was deferred.\nItem 109. On the youth club grant, the clerk proposed moving it to the next quarter; Councillor Abara objected, citing cost. The matter was withdrawn.\nItem 110. On the spring fair, the clerk proposed a public consultation; Dr. Kowalczyk objected, citing safety concerns. The matter was carried 5-2.\n\nList every item that was deferred or referred elsewhere, then say which topics caused the most disagreement."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "longctx",
+   "id": "longctx-h05",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Warehouse ledger (fictional).\n\nEntry 0001 | glass bead | bin C-09 | Oldquay depot | 245 units | checked by Ama on day 24\nEntry 0002 | wax seal | bin H-11 | Oldquay depot | 38 units | checked by Chidi on day 8\nEntry 0003 | cork stopper | bin E-45 | Fenwick depot | 574 units | checked by Bjorn on day 23\nEntry 0004 | oak dowel | bin D-16 | Millrace depot | 609 units | checked by Ama on day 18\nEntry 0005 | steel spring | bin G-16 | Oldquay depot | 779 units | checked by Emre on day 3\nEntry 0006 | steel spring | bin A-44 | Oldquay depot | 644 units | checked by Bjorn on day 3\nEntry 0007 | felt pad | bin E-51 | Saltmere depot | 510 units | checked by Fen on day 19\nEntry 0008 | linen thread | bin F-39 | Saltmere depot | 560 units | checked by Ama on day 18\nEntry 0009 | copper rivet | bin H-44 | Harrowfield depot | 768 units | checked by Chidi on day 10\nEntry 0010 | wax seal | bin F-52 | Northgate depot | 390 units | checked by Dara on day 27\nEntry 0011 | silk cord | bin G-07 | Saltmere depot | 457 units | checked by Dara on day 24\nEntry 0012 | steel spring | bin H-08 | Harrowfield depot | 487 units | checked by Ama on day 13\nEntry 0013 | tin clasp | bin E-53 | Fenwick depot | 654 units | checked by Bjorn on day 7\nEntry 0014 | silk cord | bin D-33 | Oldquay depot | 318 units | checked by Ama on day 11\nEntry 0015 | copper rivet | bin F-26 | Harrowfield depot | 497 units | checked by Fen on day 25\nEntry 0016 | oak dowel | bin F-14 | Saltmere depot | 343 units | checked by Dara on day 1\nEntry 0017 | oak dowel | bin E-11 | Saltmere depot | 231 units | checked by Ama on day 22\nEntry 0018 | silk cord | bin D-01 | Millrace depot | 791 units | checked by Chidi on day 14\nEntry 0019 | felt pad | bin H-15 | Millrace depot | 620 units | checked by Ama on day 23\nEntry 0020 | felt pad | bin F-29 | Saltmere depot | 193 units | checked by Ama on day 24\nEntry 0021 | brass hinge | bin A-58 | Fenwick depot | 772 units | checked by Dara on day 8\nEntry 0022 | silk cord | bin F-49 | Harrowfield depot | 861 units | checked by Bjorn on day 19\nEntry 0023 | glass bead | bin C-35 | Millrace depot | 838 units | checked by Bjorn on day 10\nEntry 0024 | linen thread | bin E-14 | Oldquay depot | 780 units | checked by Emre on day 20\nEntry 0025 | cork stopper | bin D-48 | Saltmere depot | 662 units | checked by Emre on day 26\nEntry 0026 | felt pad | bin F-24 | Harrowfield depot | 784 units | checked by Fen on day 20\nEntry 0027 | copper rivet | bin H-30 | Saltmere depot | 733 units | checked by Dara on day 11\nEntry 0028 | cork stopper | bin C-53 | Northgate depot | 465 units | checked by Dara on day 3\nEntry 0029 | silk cord | bin D-54 | Oldquay depot | 222 units | checked by Dara on day 14\nEntry 0030 | cork stopper | bin B-57 | Saltmere depot | 493 units | checked by Ama on day 6\nEntry 0031 | linen thread | bin A-15 | Saltmere depot | 318 units | checked by Chidi on day 27\nEntry 0032 | wax seal | bin F-05 | Saltmere depot | 207 units | checked by Bjorn on day 5\nEntry 0033 | silk cord | bin C-04 | Millrace depot | 265 units | checked by Bjorn on day 3\nEntry 0034 | glass bead | bin C-11 | Oldquay depot | 759 units | checked by Fen on day 26\nEntry 0035 | wax seal | bin H-22 | Fenwick depot | 497 units | checked by Chidi on day 16\nEntry 0036 | brass hinge | bin F-03 | Oldquay depot | 777 units | checked by Dara on day 1\nEntry 0037 | brass hinge | bin H-58 | Millrace depot | 189 units | checked by Chidi on day 24\nEntry 0038 | steel spring | bin H-36 | Millrace depot | 13 units | checked by Fen on day 9\nEntry 0039 | silk cord | bin B-14 | Saltmere depot | 517 units | checked by Fen on day 19\nEntry 0040 | cork stopper | bin E-47 | Northgate depot | 138 units | checked by Chidi on day 20\nEntry 0041 | brass hinge | bin A-16 | Saltmere depot | 681 units | checked by Chidi on day 27\nEntry 0042 | glass bead | bin H-36 | Harrowfield depot | 518 units | checked by Ama on day 13\nEntry 0043 | steel spring | bin H-10 | Northgate depot | 511 units | checked by Dara on day 23\nEntry 0044 | glass bead | bin F-12 | Oldquay depot | 195 units | checked by Chidi on day 7\nEntry 0045 | silk cord | bin C-48 | Northgate depot | 392 units | checked by Bjorn on day 15\nEntry 0046 | tin clasp | bin E-10 | Oldquay depot | 792 units | checked by Emre on day 24\nEntry 0047 | silk cord | bin D-36 | Saltmere depot | 300 units | checked by Bjorn on day 5\nEntry 0048 | linen thread | bin C-05 | Millrace depot | 284 units | checked by Ama on day 10\nEntry 0049 | oak dowel | bin F-55 | Fenwick depot | 333 units | checked by Fen on day 23\nEntry 0050 | linen thread | bin F-16 | Fenwick depot | 834 units | checked by Fen on day 7\nEntry 0051 | felt pad | bin H-19 | Saltmere depot | 130 units | checked by Bjorn on day 13\nEntry 0052 | cork stopper | bin F-01 | Oldquay depot | 377 units | checked by Dara on day 11\nEntry 0053 | felt pad | bin A-41 | Northgate depot | 513 units | checked by Ama on day 26\nEntry 0054 | tin clasp | bin A-47 | Millrace depot | 600 units | checked by Ama on day 3\nEntry 0055 | silk cord | bin C-45 | Harrowfield depot | 438 units | checked by Bjorn on day 13\nEntry 0056 | steel spring | bin E-15 | Oldquay depot | 635 units | checked by Bjorn on day 11\nEntry 0057 | felt pad | bin A-05 | Northgate depot | 160 units | checked by Bjorn on day 11\nEntry 0058 | linen thread | bin G-14 | Northgate depot | 323 units | checked by Fen on day 27\nEntry 0059 | copper rivet | bin G-39 | Harrowfield depot | 638 units | checked by Fen on day 8\nEntry 0060 | linen thread | bin B-38 | Oldquay depot | 24 units | checked by Dara on day 21\nEntry 0061 | cork stopper | bin B-06 | Saltmere depot | 750 units | checked by Emre on day 3\nEntry 0062 | brass hinge | bin H-57 | Harrowfield depot | 251 units | checked by Fen on day 1\nEntry 0063 | wax seal | bin A-35 | Saltmere depot | 409 units | checked by Fen on day 10\nEntry 0064 | cork stopper | bin F-46 | Oldquay depot | 882 units | checked by Bjorn on day 24\nEntry 0065 | glass bead | bin G-58 | Northgate depot | 23 units | checked by Emre on day 15\nEntry 0066 | glass bead | bin H-18 | Fenwick depot | 370 units | checked by Dara on day 11\nEntry 0067 | steel spring | bin D-03 | Harrowfield depot | 632 units | checked by Chidi on day 23\nEntry 0068 | brass hinge | bin G-15 | Oldquay depot | 378 units | checked by Dara on day 1\nEntry 0069 | glass bead | bin C-15 | Millrace depot | 82 units | checked by Emre on day 2\nEntry 0070 | cork stopper | bin F-59 | Millrace depot | 368 units | checked by Ama on day 10\nEntry 0071 | wax seal | bin B-09 | Fenwick depot | 681 units | checked by Chidi on day 6\nEntry 0072 | bone button | bin B-13 | Oldquay depot | 747 units | checked by Ama on day 19\nEntry 0073 | glass bead | bin A-22 | Harrowfield depot | 290 units | checked by Fen on day 4\nEntry 0074 | glass bead | bin A-23 | Northgate depot | 315 units | checked by Chidi on day 25\nEntry 0075 | oak dowel | bin E-58 | Harrowfield depot | 332 units | checked by Dara on day 2\nEntry 0076 | silk cord | bin E-13 | Northgate depot | 442 units | checked by Bjorn on day 2\nEntry 0077 | brass hinge | bin A-25 | Saltmere depot | 557 units | checked by Ama on day 23\nEntry 0078 | tin clasp | bin D-46 | Saltmere depot | 542 units | checked by Dara on day 24\nEntry 0079 | felt pad | bin E-40 | Fenwick depot | 413 units | checked by Chidi on day 22\nEntry 0080 | tin clasp | bin E-35 | Fenwick depot | 109 units | checked by Emre on day 7\nEntry 0081 | wax seal | bin F-38 | Fenwick depot | 854 units | checked by Fen on day 21\nEntry 0082 | steel spring | bin H-02 | Saltmere depot | 134 units | checked by Ama on day 21\nEntry 0083 | linen thread | bin F-36 | Northgate depot | 700 units | checked by Emre on day 7\nEntry 0084 | linen thread | bin G-40 | Millrace depot | 141 units | checked by Chidi on day 11\nEntry 0085 | wax seal | bin A-33 | Harrowfield depot | 651 units | checked by Emre on day 19\nEntry 0086 | tin clasp | bin D-45 | Northgate depot | 81 units | checked by Bjorn on day 26\nEntry 0087 | glass bead | bin B-48 | Northgate depot | 871 units | checked by Fen on day 22\nEntry 0088 | brass hinge | bin B-11 | Oldquay depot | 201 units | checked by Chidi on day 11\nEntry 0089 | cork stopper | bin D-36 | Harrowfield depot | 752 units | checked by Chidi on day 27\nEntry 0090 | bone button | bin C-04 | Saltmere depot | 376 units | checked by Emre on day 26\nEntry 0091 | wax seal | bin D-57 | Fenwick depot | 419 units | checked by Chidi on day 8\nEntry 0092 | wax seal | bin C-25 | Oldquay depot | 301 units | checked by Ama on day 12\nEntry 0093 | steel spring | bin A-29 | Millrace depot | 349 units | checked by Bjorn on day 25\nEntry 0094 | cork stopper | bin E-12 | Fenwick depot | 432 units | checked by Dara on day 21\nEntry 0095 | steel spring | bin G-21 | Harrowfield depot | 27 units | checked by Fen on day 5\nEntry 0096 | cork stopper | bin E-59 | Oldquay depot | 39 units | checked by Ama on day 5\nEntry 0097 | cork stopper | bin B-07 | Harrowfield depot | 552 units | checked by Fen on day 21\nEntry 0098 | bone button | bin F-54 | Saltmere depot | 655 units | checked by Bjorn on day 4\nEntry 0099 | copper rivet | bin B-22 | Saltmere depot | 592 units | checked by Dara on day 20\nEntry 0100 | wax seal | bin C-39 | Northgate depot | 779 units | checked by Emre on day 14\nEntry 0101 | brass hinge | bin D-40 | Saltmere depot | 399 units | checked by Chidi on day 12\nEntry 0102 | felt pad | bin B-13 | Saltmere depot | 80 units | checked by Bjorn on day 12\nEntry 0103 | tin clasp | bin B-25 | Saltmere depot | 191 units | checked by Fen on day 23\nEntry 0104 | brass hinge | bin A-46 | Northgate depot | 781 units | checked by Bjorn on day 9\nEntry 0105 | glass bead | bin A-38 | Oldquay depot | 481 units | checked by Bjorn on day 7\nEntry 0106 | linen thread | bin F-55 | Harrowfield depot | 443 units | checked by Bjorn on day 5\nEntry 0107 | cork stopper | bin E-01 | Fenwick depot | 4 units | checked by Chidi on day 21\nEntry 0108 | steel spring | bin C-17 | Saltmere depot | 660 units | checked by Fen on day 13\nEntry 0109 | bone button | bin D-34 | Oldquay depot | 605 units | checked by Bjorn on day 1\nEntry 0110 | oak dowel | bin D-09 | Harrowfield depot | 891 units | checked by Emre on day 22\nEntry 0111 | oak dowel | bin G-42 | Fenwick depot | 11 units | checked by Bjorn on day 2\nEntry 0112 | copper rivet | bin A-22 | Harrowfield depot | 262 units | checked by Emre on day 27\nEntry 0113 | felt pad | bin G-54 | Oldquay depot | 449 units | checked by Bjorn on day 14\nEntry 0114 | brass hinge | bin B-45 | Fenwick depot | 219 units | checked by Fen on day 4\nEntry 0115 | bone button | bin E-08 | Harrowfield depot | 792 units | checked by Emre on day 13\nEntry 0116 | silk cord | bin C-32 | Harrowfield depot | 661 units | checked by Dara on day 27\nEntry 0117 | linen thread | bin H-32 | Millrace depot | 560 units | checked by Bjorn on day 22\nEntry 0118 | glass bead | bin C-12 | Saltmere depot | 88 units | checked by Bjorn on day 1\nEntry 0119 | felt pad | bin D-13 | Millrace depot | 651 units | checked by Fen on day 2\nEntry 0120 | wax seal | bin C-59 | Fenwick depot | 249 units | checked by Ama on day 1\nEntry 0121 | copper rivet | bin B-15 | Fenwick depot | 358 units | checked by Bjorn on day 14\nEntry 0122 | silk cord | bin C-48 | Saltmere depot | 270 units | checked by Fen on day 14\nEntry 0123 | felt pad | bin F-05 | Oldquay depot | 198 units | checked by Fen on day 1\nEntry 0124 | copper rivet | bin G-28 | Northgate depot | 351 units | checked by Fen on day 25\nEntry 0125 | cork stopper | bin G-42 | Northgate depot | 41 units | checked by Dara on day 15\nEntry 0126 | wax seal | bin D-16 | Fenwick depot | 655 units | checked by Bjorn on day 21\nEntry 0127 | copper rivet | bin F-06 | Harrowfield depot | 258 units | checked by Bjorn on day 20\nEntry 0128 | glass bead | bin B-44 | Millrace depot | 525 units | checked by Ama on day 14\nEntry 0129 | brass hinge | bin F-50 | Fenwick depot | 774 units | checked by Bjorn on day 11\nEntry 0130 | oak dowel | bin B-43 | Northgate depot | 547 units | checked by Chidi on day 3\nEntry 0131 | brass hinge | bin A-52 | Harrowfield depot | 788 units | checked by Fen on day 8\nEntry 0132 | felt pad | bin D-09 | Northgate depot | 424 units | checked by Chidi on day 6\nEntry 0133 | felt pad | bin H-17 | Saltmere depot | 639 units | checked by Emre on day 17\nEntry 0134 | copper rivet | bin G-01 | Fenwick depot | 79 units | checked by Ama on day 25\nEntry 0135 | brass hinge | bin D-16 | Harrowfield depot | 608 units | checked by Dara on day 22\nEntry 0136 | tin clasp | bin C-13 | Oldquay depot | 387 units | checked by Bjorn on day 14\nEntry 0137 | steel spring | bin B-21 | Millrace depot | 792 units | checked by Emre on day 15\nEntry 0138 | tin clasp | bin A-20 | Fenwick depot | 728 units | checked by Ama on day 18\nEntry 0139 | steel spring | bin H-18 | Harrowfield depot | 306 units | checked by Fen on day 4\nEntry 0140 | brass hinge | bin H-19 | Fenwick depot | 293 units | checked by Chidi on day 26\nEntry 0141 | glass bead | bin H-08 | Saltmere depot | 350 units | checked by Dara on day 5\nEntry 0142 | copper rivet | bin H-20 | Fenwick depot | 21 units | checked by Emre on day 6\nEntry 0143 | brass hinge | bin B-01 | Oldquay depot | 496 units | checked by Bjorn on day 14\nEntry 0144 | cork stopper | bin F-59 | Northgate depot | 277 units | checked by Emre on day 25\nEntry 0145 | oak dowel | bin C-33 | Northgate depot | 767 units | checked by Ama on day 17\nEntry 0146 | wax seal | bin F-29 | Fenwick depot | 781 units | checked by Bjorn on day 6\nEntry 0147 | glass bead | bin B-36 | Harrowfield depot | 345 units | checked by Fen on day 26\nEntry 0148 | cork stopper | bin H-09 | Northgate depot | 781 units | checked by Ama on day 10\nEntry 0149 | copper rivet | bin B-10 | Harrowfield depot | 462 units | checked by Emre on day 15\nEntry 0150 | linen thread | bin G-10 | Fenwick depot | 490 units | checked by Bjorn on day 6\nEntry 0151 | linen thread | bin E-37 | Northgate depot | 752 units | checked by Fen on day 8\nEntry 0152 | tin clasp | bin B-16 | Harrowfield depot | 458 units | checked by Ama on day 16\nEntry 0153 | tin clasp | bin F-17 | Oldquay depot | 551 units | checked by Dara on day 17\nEntry 0154 | silk cord | bin C-19 | Harrowfield depot | 346 units | checked by Dara on day 3\nEntry 0155 | steel spring | bin D-12 | Harrowfield depot | 224 units | checked by Emre on day 3\nEntry 0156 | oak dowel | bin D-27 | Saltmere depot | 401 units | checked by Bjorn on day 14\nEntry 0157 | brass hinge | bin A-48 | Harrowfield depot | 144 units | checked by Fen on day 3\nEntry 0158 | cork stopper | bin E-04 | Harrowfield depot | 893 units | checked by Bjorn on day 16\nEntry 0159 | felt pad | bin C-09 | Harrowfield depot | 699 units | checked by Bjorn on day 18\nEntry 0160 | felt pad | bin F-58 | Saltmere depot | 85 units | checked by Fen on day 17\nEntry 0161 | oak dowel | bin A-33 | Harrowfield depot | 853 units | checked by Chidi on day 16\nEntry 0162 | wax seal | bin E-23 | Northgate depot | 381 units | checked by Bjorn on day 27\nEntry 0163 | felt pad | bin G-08 | Fenwick depot | 74 units | checked by Dara on day 16\nEntry 0164 | wax seal | bin F-42 | Millrace depot | 240 units | checked by Chidi on day 2\nEntry 0165 | tin clasp | bin E-57 | Saltmere depot | 441 units | checked by Chidi on day 24\nEntry 0166 | linen thread | bin B-43 | Fenwick depot | 742 units | checked by Bjorn on day 18\nEntry 0167 | oak dowel | bin F-55 | Fenwick depot | 115 units | checked by Dara on day 23\nEntry 0168 | tin clasp | bin B-31 | Millrace depot | 578 units | checked by Dara on day 27\nEntry 0169 | brass hinge | bin B-17 | Oldquay depot | 737 units | checked by Emre on day 16\nEntry 0170 | felt pad | bin E-46 | Oldquay depot | 657 units | checked by Dara on day 3\nEntry 0171 | linen thread | bin F-39 | Harrowfield depot | 554 units | checked by Chidi on day 21\nEntry 0172 | brass hinge | bin H-12 | Oldquay depot | 803 units | checked by Chidi on day 18\nEntry 0173 | bone button | bin C-51 | Harrowfield depot | 893 units | checked by Emre on day 14\nEntry 0174 | felt pad | bin E-19 | Oldquay depot | 81 units | checked by Emre on day 10\nEntry 0175 | bone button | bin D-51 | Saltmere depot | 893 units | checked by Ama on day 22\nEntry 0176 | brass hinge | bin H-01 | Northgate depot | 212 units | checked by Emre on day 4\nEntry 0177 | linen thread | bin A-22 | Saltmere depot | 853 units | checked by Ama on day 4\nEntry 0178 | felt pad | bin A-33 | Harrowfield depot | 28 units | checked by Fen on day 7\nEntry 0179 | linen thread | bin E-37 | Saltmere depot | 865 units | checked by Dara on day 3\nEntry 0180 | brass hinge | bin H-22 | Oldquay depot | 539 units | checked by Fen on day 3\nEntry 0181 | steel spring | bin B-25 | Northgate depot | 311 units | checked by Chidi on day 14\nEntry 0182 | tin clasp | bin B-25 | Millrace depot | 496 units | checked by Fen on day 15\nEntry 0183 | silk cord | bin E-42 | Millrace depot | 645 units | checked by Ama on day 18\nEntry 0184 | tin clasp | bin A-32 | Millrace depot | 802 units | checked by Bjorn on day 3\nEntry 0185 | bone button | bin A-48 | Northgate depot | 577 units | checked by Chidi on day 12\nEntry 0186 | bone button | bin D-10 | Oldquay depot | 215 units | checked by Dara on day 11\nEntry 0187 | tin clasp | bin G-07 | Harrowfield depot | 378 units | checked by Chidi on day 6\nEntry 0188 | bone button | bin A-31 | Northgate depot | 327 units | checked by Bjorn on day 18\nEntry 0189 | wax seal | bin G-14 | Millrace depot | 220 units | checked by Chidi on day 6\nEntry 0190 | silk cord | bin D-16 | Fenwick depot | 798 units | checked by Chidi on day 5\nEntry 0191 | oak dowel | bin E-19 | Harrowfield depot | 62 units | checked by Dara on day 1\nEntry 0192 | felt pad | bin H-01 | Millrace depot | 872 units | checked by Dara on day 7\nEntry 0193 | brass hinge | bin A-56 | Harrowfield depot | 304 units | checked by Ama on day 12\nEntry 0194 | silk cord | bin B-02 | Saltmere depot | 526 units | checked by Bjorn on day 7\nEntry 0195 | cork stopper | bin C-45 | Fenwick depot | 489 units | checked by Emre on day 2\nEntry 0196 | steel spring | bin E-14 | Fenwick depot | 494 units | checked by Fen on day 6\nEntry 0197 | brass hinge | bin C-59 | Oldquay depot | 160 units | checked by Ama on day 3\nEntry 0198 | oak dowel | bin H-08 | Saltmere depot | 203 units | checked by Bjorn on day 8\nEntry 0199 | silk cord | bin H-43 | Millrace depot | 606 units | checked by Dara on day 9\nEntry 0200 | wax seal | bin G-59 | Millrace depot | 869 units | checked by Dara on day 10\nEntry 0201 | felt pad | bin F-32 | Northgate depot | 774 units | checked by Chidi on day 8\nEntry 0202 | steel spring | bin A-53 | Northgate depot | 496 units | checked by Fen on day 19\nEntry 0203 | wax seal | bin D-33 | Oldquay depot | 313 units | checked by Dara on day 13\nEntry 0204 | brass hinge | bin G-13 | Northgate depot | 189 units | checked by Dara on day 19\nEntry 0205 | glass bead | bin F-45 | Millrace depot | 131 units | checked by Bjorn on day 8\nEntry 0206 | oak dowel | bin F-15 | Northgate depot | 807 units | checked by Chidi on day 21\nEntry 0207 | oak dowel | bin A-32 | Millrace depot | 311 units | checked by Dara on day 2\nEntry 0208 | tin clasp | bin F-16 | Fenwick depot | 484 units | checked by Bjorn on day 13\nEntry 0209 | bone button | bin B-28 | Harrowfield depot | 563 units | checked by Bjorn on day 7\nEntry 0210 | steel spring | bin G-38 | Millrace depot | 722 units | checked by Bjorn on day 27\nEntry 0211 | tin clasp | bin B-22 | Fenwick depot | 667 units | checked by Chidi on day 4\nEntry 0212 | steel spring | bin E-38 | Fenwick depot | 297 units | checked by Dara on day 1\nEntry 0213 | wax seal | bin G-16 | Oldquay depot | 219 units | checked by Chidi on day 10\nEntry 0214 | linen thread | bin B-33 | Saltmere depot | 675 units | checked by Ama on day 7\nEntry 0215 | oak dowel | bin C-16 | Northgate depot | 781 units | checked by Dara on day 22\nEntry 0216 | bone button | bin B-43 | Millrace depot | 809 units | checked by Bjorn on day 9\nEntry 0217 | silk cord | bin G-16 | Harrowfield depot | 537 units | checked by Emre on day 18\nEntry 0218 | felt pad | bin A-43 | Harrowfield depot | 240 units | checked by Bjorn on day 19\nEntry 0219 | linen thread | bin F-29 | Northgate depot | 264 units | checked by Chidi on day 2\nEntry 0220 | felt pad | bin H-32 | Harrowfield depot | 878 units | checked by Chidi on day 8\n\nWho checked the most entries, and on which day of the month were most checks done? Explain how you worked it out."
+    }
+   ],
+   "quick": false
+  },
+  {
+   "category": "longctx",
+   "id": "longctx-h06",
+   "lang": "en",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Minutes of a parish council (fictional).\n\nItem 1. On the library hours, the clerk proposed an extra 400 in funding; Councillor Abara objected, citing cost. The matter was withdrawn.\nItem 2. On the allotment waiting list, Ms. Oyelaran proposed moving it to the next quarter; Mr. Tessier objected, citing safety concerns. The matter was deferred.\nItem 3. On the youth club grant, Ms. Oyelaran proposed moving it to the next quarter; Councillor Lindqvist objected, citing timing. The matter was withdrawn.\nItem 4. On the youth club grant, Councillor Lindqvist proposed a site visit; Councillor Lindqvist objected, citing the previous year's overspend. The matter was carried 5-2.\nItem 5. On the bus timetable, Dr. Kowalczyk proposed an extra 400 in funding; Councillor Lindqvist objected, citing safety concerns. The matter was deferred.\nItem 6. On the street lighting, Dr. Kowalczyk proposed an extra 400 in funding; Councillor Abara objected, citing safety concerns. The matter was carried unanimously.\nItem 7. On the spring fair, the clerk proposed a public consultation; the clerk objected, citing cost. The matter was carried unanimously.\nItem 8. On the spring fair, Councillor Lindqvist proposed an extra 400 in funding; the clerk objected, citing timing. The matter was referred to the finance group.\nItem 9. On the flood wall, Ms. Oyelaran proposed a two-week delay; Dr. Kowalczyk objected, citing the previous year's overspend. The matter was withdrawn.\nItem 10. On the library hours, Dr. Kowalczyk proposed moving it to the next quarter; Mr. Tessier objected, citing a lack of volunteers. The matter was deferred.\nItem 11. On the youth club grant, the clerk proposed moving it to the next quarter; Mr. Tessier objected, citing the previous year's overspend. The matter was deferred.\nItem 12. On the street lighting, Dr. Kowalczyk proposed an extra 400 in funding; Mr. Tessier objected, citing cost. The matter was carried unanimously.\nItem 13. On the spring fair, Councillor Abara proposed a two-week delay; Dr. Kowalczyk objected, citing the previous year's overspend. The matter was deferred.\nItem 14. On the youth club grant, Mr. Tessier proposed moving it to the next quarter; the clerk objected, citing timing. The matter was referred to the finance group.\nItem 15. On the bus timetable, Mr. Tessier proposed moving it to the next quarter; Mr. Tessier objected, citing the previous year's overspend. The matter was carried unanimously.\nItem 16. On the street lighting, Mr. Tessier proposed a two-week delay; Ms. Oyelaran objected, citing the previous year's overspend. The matter was withdrawn.\nItem 17. On the allotment waiting list, Dr. Kowalczyk proposed a site visit; Mr. Tessier objected, citing timing. The matter was carried unanimously.\nItem 18. On the bus timetable, Ms. Oyelaran proposed moving it to the next quarter; Dr. Kowalczyk objected, citing timing. The matter was deferred.\nItem 19. On the street lighting, Dr. Kowalczyk proposed moving it to the next quarter; Dr. Kowalczyk objected, citing a lack of volunteers. The matter was withdrawn.\nItem 20. On the street lighting, Ms. Oyelaran proposed moving it to the next quarter; Dr. Kowalczyk objected, citing the previous year's overspend. The matter was referred to the finance group.\nItem 21. On the roof repair, Councillor Abara proposed a two-week delay; Dr. Kowalczyk objected, citing the previous year's overspend. The matter was carried 5-2.\nItem 22. On the library hours, the clerk proposed a site visit; Dr. Kowalczyk objected, citing timing. The matter was carried 5-2.\nItem 23. On the flood wall, Dr. Kowalczyk proposed an extra 400 in funding; Dr. Kowalczyk objected, citing safety concerns. The matter was withdrawn.\nItem 24. On the street lighting, Councillor Lindqvist proposed a two-week delay; Ms. Oyelaran objected, citing the previous year's overspend. The matter was carried unanimously.\nItem 25. On the youth club grant, Councillor Abara proposed a public consultation; the clerk objected, citing safety concerns. The matter was withdrawn.\nItem 26. On the library hours, Dr. Kowalczyk proposed moving it to the next quarter; Councillor Lindqvist objected, citing a lack of volunteers. The matter was referred to the finance group.\nItem 27. On the bus timetable, the clerk proposed moving it to the next quarter; Dr. Kowalczyk objected, citing safety concerns. The matter was withdrawn.\nItem 28. On the spring fair, Dr. Kowalczyk proposed an extra 400 in funding; Dr. Kowalczyk objected, citing cost. The matter was carried unanimously.\nItem 29. On the flood wall, Councillor Lindqvist proposed a two-week delay; Mr. Tessier objected, citing the previous year's overspend. The matter was referred to the finance group.\nItem 30. On the roof repair, the clerk proposed a two-week delay; Mr. Tessier objected, citing the previous year's overspend. The matter was withdrawn.\nItem 31. On the bus timetable, the clerk proposed a two-week delay; Mr. Tessier objected, citing a lack of volunteers. The matter was referred to the finance group.\nItem 32. On the youth club grant, the clerk proposed a site visit; Councillor Lindqvist objected, citing a lack of volunteers. The matter was referred to the finance group.\nItem 33. On the street lighting, the clerk proposed moving it to the next quarter; Dr. Kowalczyk objected, citing cost. The matter was carried 5-2.\nItem 34. On the roof repair, the clerk proposed an extra 400 in funding; the clerk objected, citing safety concerns. The matter was referred to the finance group.\nItem 35. On the flood wall, Councillor Lindqvist proposed a public consultation; Ms. Oyelaran objected, citing a lack of volunteers. The matter was carried unanimously.\nItem 36. On the library hours, Dr. Kowalczyk proposed moving it to the next quarter; Ms. Oyelaran objected, citing safety concerns. The matter was withdrawn.\nItem 37. On the bus timetable, Mr. Tessier proposed an extra 400 in funding; the clerk objected, citing a lack of volunteers. The matter was carried unanimously.\nItem 38. On the spring fair, Ms. Oyelaran proposed a two-week delay; Councillor Abara objected, citing timing. The matter was withdrawn.\nItem 39. On the library hours, Councillor Abara proposed moving it to the next quarter; Councillor Lindqvist objected, citing safety concerns. The matter was withdrawn.\nItem 40. On the spring fair, Councillor Abara proposed moving it to the next quarter; Councillor Abara objected, citing cost. The matter was carried 5-2.\nItem 41. On the flood wall, Mr. Tessier proposed a site visit; Councillor Abara objected, citing the previous year's overspend. The matter was carried unanimously.\nItem 42. On the youth club grant, Ms. Oyelaran proposed a two-week delay; Councillor Abara objected, citing safety concerns. The matter was carried unanimously.\nItem 43. On the spring fair, the clerk proposed a site visit; the clerk objected, citing safety concerns. The matter was carried 5-2.\nItem 44. On the roof repair, Councillor Abara proposed a two-week delay; Mr. Tessier objected, citing timing. The matter was carried 5-2.\nItem 45. On the bus timetable, Dr. Kowalczyk proposed an extra 400 in funding; Mr. Tessier objected, citing timing. The matter was referred to the finance group.\nItem 46. On the flood wall, Councillor Abara proposed moving it to the next quarter; Councillor Abara objected, citing a lack of volunteers. The matter was withdrawn.\nItem 47. On the library hours, Councillor Abara proposed a two-week delay; Councillor Abara objected, citing the previous year's overspend. The matter was referred to the finance group.\nItem 48. On the youth club grant, Mr. Tessier proposed a two-week delay; Councillor Abara objected, citing a lack of volunteers. The matter was withdrawn.\nItem 49. On the youth club grant, Mr. Tessier proposed moving it to the next quarter; Councillor Abara objected, citing safety concerns. The matter was withdrawn.\nItem 50. On the roof repair, Mr. Tessier proposed moving it to the next quarter; Councillor Abara objected, citing timing. The matter was deferred.\nItem 51. On the youth club grant, the clerk proposed moving it to the next quarter; the clerk objected, citing the previous year's overspend. The matter was carried 5-2.\nItem 52. On the roof repair, Ms. Oyelaran proposed an extra 400 in funding; Councillor Lindqvist objected, citing cost. The matter was referred to the finance group.\nItem 53. On the flood wall, Mr. Tessier proposed a site visit; Dr. Kowalczyk objected, citing cost. The matter was carried 5-2.\nItem 54. On the flood wall, Councillor Lindqvist proposed a site visit; Dr. Kowalczyk objected, citing the previous year's overspend. The matter was referred to the finance group.\nItem 55. On the allotment waiting list, Councillor Lindqvist proposed a public consultation; Dr. Kowalczyk objected, citing safety concerns. The matter was withdrawn.\nItem 56. On the bus timetable, Ms. Oyelaran proposed a public consultation; Dr. Kowalczyk objected, citing the previous year's overspend. The matter was referred to the finance group.\nItem 57. On the roof repair, Mr. Tessier proposed a two-week delay; Mr. Tessier objected, citing a lack of volunteers. The matter was carried 5-2.\nItem 58. On the library hours, Councillor Lindqvist proposed an extra 400 in funding; Councillor Abara objected, citing timing. The matter was carried unanimously.\nItem 59. On the allotment waiting list, the clerk proposed a two-week delay; the clerk objected, citing cost. The matter was withdrawn.\nItem 60. On the allotment waiting list, the clerk proposed a site visit; Councillor Lindqvist objected, citing safety concerns. The matter was withdrawn.\nItem 61. On the library hours, Councillor Lindqvist proposed an extra 400 in funding; Ms. Oyelaran objected, citing safety concerns. The matter was carried 5-2.\nItem 62. On the bus timetable, Councillor Abara proposed a two-week delay; the clerk objected, citing the previous year's overspend. The matter was carried 5-2.\nItem 63. On the library hours, the clerk proposed a two-week delay; the clerk objected, citing a lack of volunteers. The matter was carried unanimously.\nItem 64. On the flood wall, Dr. Kowalczyk proposed an extra 400 in funding; the clerk objected, citing a lack of volunteers. The matter was carried unanimously.\nItem 65. On the roof repair, Ms. Oyelaran proposed a two-week delay; Dr. Kowalczyk objected, citing a lack of volunteers. The matter was carried unanimously.\nItem 66. On the roof repair, Mr. Tessier proposed moving it to the next quarter; Ms. Oyelaran objected, citing safety concerns. The matter was withdrawn.\nItem 67. On the youth club grant, Councillor Lindqvist proposed a site visit; Mr. Tessier objected, citing the previous year's overspend. The matter was referred to the finance group.\nItem 68. On the bus timetable, the clerk proposed a two-week delay; Dr. Kowalczyk objected, citing a lack of volunteers. The matter was deferred.\nItem 69. On the library hours, Dr. Kowalczyk proposed a public consultation; Councillor Abara objected, citing a lack of volunteers. The matter was deferred.\nItem 70. On the street lighting, Councillor Lindqvist proposed moving it to the next quarter; Ms. Oyelaran objected, citing timing. The matter was deferred.\nItem 71. On the allotment waiting list, Mr. Tessier proposed an extra 400 in funding; Mr. Tessier objected, citing the previous year's overspend. The matter was withdrawn.\nItem 72. On the spring fair, Councillor Lindqvist proposed a site visit; Dr. Kowalczyk objected, citing safety concerns. The matter was deferred.\nItem 73. On the flood wall, Ms. Oyelaran proposed a public consultation; Ms. Oyelaran objected, citing timing. The matter was deferred.\nItem 74. On the roof repair, Councillor Abara proposed an extra 400 in funding; Councillor Lindqvist objected, citing a lack of volunteers. The matter was withdrawn.\nItem 75. On the library hours, Ms. Oyelaran proposed a public consultation; Councillor Abara objected, citing cost. The matter was deferred.\nItem 76. On the spring fair, Councillor Abara proposed a two-week delay; Councillor Abara objected, citing cost. The matter was carried 5-2.\nItem 77. On the flood wall, Councillor Lindqvist proposed moving it to the next quarter; Ms. Oyelaran objected, citing cost. The matter was carried 5-2.\nItem 78. On the library hours, the clerk proposed a public consultation; the clerk objected, citing timing. The matter was referred to the finance group.\nItem 79. On the roof repair, the clerk proposed a site visit; Councillor Lindqvist objected, citing cost. The matter was referred to the finance group.\nItem 80. On the youth club grant, Dr. Kowalczyk proposed a public consultation; Ms. Oyelaran objected, citing safety concerns. The matter was withdrawn.\nItem 81. On the street lighting, Ms. Oyelaran proposed a two-week delay; Dr. Kowalczyk objected, citing timing. The matter was carried unanimously.\nItem 82. On the library hours, Councillor Abara proposed an extra 400 in funding; Ms. Oyelaran objected, citing timing. The matter was carried 5-2.\nItem 83. On the flood wall, Councillor Abara proposed a public consultation; Councillor Lindqvist objected, citing timing. The matter was carried unanimously.\nItem 84. On the flood wall, Councillor Lindqvist proposed moving it to the next quarter; Ms. Oyelaran objected, citing cost. The matter was referred to the finance group.\nItem 85. On the flood wall, Ms. Oyelaran proposed a public consultation; Councillor Abara objected, citing cost. The matter was referred to the finance group.\nItem 86. On the allotment waiting list, Dr. Kowalczyk proposed a public consultation; Ms. Oyelaran objected, citing the previous year's overspend. The matter was withdrawn.\nItem 87. On the street lighting, Councillor Lindqvist proposed moving it to the next quarter; Councillor Abara objected, citing cost. The matter was deferred.\nItem 88. On the youth club grant, Councillor Lindqvist proposed a public consultation; Councillor Lindqvist objected, citing cost. The matter was withdrawn.\nItem 89. On the spring fair, the clerk proposed moving it to the next quarter; the clerk objected, citing timing. The matter was referred to the finance group.\nItem 90. On the allotment waiting list, Mr. Tessier proposed an extra 400 in funding; Councillor Lindqvist objected, citing a lack of volunteers. The matter was referred to the finance group.\nItem 91. On the spring fair, Mr. Tessier proposed an extra 400 in funding; Councillor Lindqvist objected, citing the previous year's overspend. The matter was deferred.\nItem 92. On the roof repair, Mr. Tessier proposed a public consultation; Dr. Kowalczyk objected, citing a lack of volunteers. The matter was withdrawn.\nItem 93. On the roof repair, Mr. Tessier proposed an extra 400 in funding; the clerk objected, citing the previous year's overspend. The matter was carried 5-2.\nItem 94. On the roof repair, the clerk proposed a site visit; Mr. Tessier objected, citing timing. The matter was carried unanimously.\nItem 95. On the street lighting, Dr. Kowalczyk proposed a two-week delay; Councillor Abara objected, citing cost. The matter was deferred.\nItem 96. On the roof repair, Councillor Lindqvist proposed a public consultation; Councillor Abara objected, citing the previous year's overspend. The matter was carried 5-2.\nItem 97. On the spring fair, Councillor Abara proposed a two-week delay; Dr. Kowalczyk objected, citing timing. The matter was referred to the finance group.\nItem 98. On the roof repair, Dr. Kowalczyk proposed a site visit; Ms. Oyelaran objected, citing safety concerns. The matter was deferred.\nItem 99. On the bus timetable, Councillor Abara proposed a two-week delay; Ms. Oyelaran objected, citing cost. The matter was referred to the finance group.\nItem 100. On the flood wall, the clerk proposed an extra 400 in funding; the clerk objected, citing the previous year's overspend. The matter was carried 5-2.\nItem 101. On the flood wall, Ms. Oyelaran proposed a public consultation; the clerk objected, citing timing. The matter was deferred.\nItem 102. On the allotment waiting list, Mr. Tessier proposed a two-week delay; the clerk objected, citing timing. The matter was withdrawn.\nItem 103. On the roof repair, the clerk proposed a site visit; Mr. Tessier objected, citing cost. The matter was carried 5-2.\nItem 104. On the bus timetable, Mr. Tessier proposed moving it to the next quarter; Councillor Lindqvist objected, citing timing. The matter was referred to the finance group.\nItem 105. On the youth club grant, Councillor Lindqvist proposed moving it to the next quarter; Ms. Oyelaran objected, citing the previous year's overspend. The matter was carried 5-2.\nItem 106. On the street lighting, the clerk proposed a site visit; Councillor Abara objected, citing a lack of volunteers. The matter was referred to the finance group.\nItem 107. On the allotment waiting list, Ms. Oyelaran proposed a public consultation; Mr. Tessier objected, citing timing. The matter was withdrawn.\nItem 108. On the spring fair, Councillor Lindqvist proposed a two-week delay; Dr. Kowalczyk objected, citing the previous year's overspend. The matter was deferred.\nItem 109. On the bus timetable, Mr. Tessier proposed a public consultation; Councillor Lindqvist objected, citing the previous year's overspend. The matter was withdrawn.\nItem 110. On the youth club grant, Mr. Tessier proposed moving it to the next quarter; Councillor Abara objected, citing timing. The matter was deferred.\nItem 111. On the bus timetable, Councillor Abara proposed a site visit; Ms. Oyelaran objected, citing timing. The matter was referred to the finance group.\nItem 112. On the flood wall, Ms. Oyelaran proposed a public consultation; Ms. Oyelaran objected, citing cost. The matter was carried 5-2.\nItem 113. On the street lighting, Mr. Tessier proposed a site visit; Dr. Kowalczyk objected, citing safety concerns. The matter was referred to the finance group.\nItem 114. On the allotment waiting list, Mr. Tessier proposed moving it to the next quarter; Councillor Abara objected, citing safety concerns. The matter was withdrawn.\nItem 115. On the allotment waiting list, Councillor Lindqvist proposed a two-week delay; Ms. Oyelaran objected, citing safety concerns. The matter was carried unanimously.\nItem 116. On the flood wall, Councillor Abara proposed an extra 400 in funding; the clerk objected, citing timing. The matter was withdrawn.\nItem 117. On the allotment waiting list, Councillor Lindqvist proposed a two-week delay; Mr. Tessier objected, citing a lack of volunteers. The matter was withdrawn.\nItem 118. On the bus timetable, Mr. Tessier proposed a site visit; Councillor Lindqvist objected, citing cost. The matter was carried unanimously.\nItem 119. On the youth club grant, Ms. Oyelaran proposed moving it to the next quarter; Dr. Kowalczyk objected, citing safety concerns. The matter was deferred.\nItem 120. On the flood wall, Councillor Abara proposed a public consultation; Dr. Kowalczyk objected, citing cost. The matter was withdrawn.\nItem 121. On the library hours, the clerk proposed a public consultation; Ms. Oyelaran objected, citing the previous year's overspend. The matter was deferred.\nItem 122. On the bus timetable, Ms. Oyelaran proposed a public consultation; the clerk objected, citing the previous year's overspend. The matter was withdrawn.\nItem 123. On the spring fair, Councillor Abara proposed an extra 400 in funding; Councillor Abara objected, citing cost. The matter was withdrawn.\nItem 124. On the bus timetable, Mr. Tessier proposed a two-week delay; Mr. Tessier objected, citing timing. The matter was referred to the finance group.\nItem 125. On the spring fair, Ms. Oyelaran proposed an extra 400 in funding; Dr. Kowalczyk objected, citing safety concerns. The matter was referred to the finance group.\nItem 126. On the library hours, Dr. Kowalczyk proposed a site visit; Mr. Tessier objected, citing safety concerns. The matter was deferred.\nItem 127. On the youth club grant, Mr. Tessier proposed a site visit; Councillor Lindqvist objected, citing timing. The matter was deferred.\nItem 128. On the bus timetable, the clerk proposed moving it to the next quarter; Mr. Tessier objected, citing timing. The matter was carried unanimously.\nItem 129. On the spring fair, Dr. Kowalczyk proposed an extra 400 in funding; the clerk objected, citing a lack of volunteers. The matter was deferred.\nItem 130. On the youth club grant, Ms. Oyelaran proposed a two-week delay; Mr. Tessier objected, citing the previous year's overspend. The matter was referred to the finance group.\nItem 131. On the spring fair, Councillor Lindqvist proposed a public consultation; Mr. Tessier objected, citing a lack of volunteers. The matter was carried 5-2.\nItem 132. On the street lighting, Dr. Kowalczyk proposed a public consultation; Councillor Lindqvist objected, citing safety concerns. The matter was carried unanimously.\nItem 133. On the street lighting, Dr. Kowalczyk proposed a two-week delay; Councillor Lindqvist objected, citing timing. The matter was withdrawn.\nItem 134. On the street lighting, Ms. Oyelaran proposed moving it to the next quarter; Ms. Oyelaran objected, citing the previous year's overspend. The matter was carried unanimously.\nItem 135. On the roof repair, Mr. Tessier proposed a two-week delay; the clerk objected, citing timing. The matter was withdrawn.\nItem 136. On the allotment waiting list, Mr. Tessier proposed a public consultation; Dr. Kowalczyk objected, citing safety concerns. The matter was carried 5-2.\nItem 137. On the street lighting, Councillor Lindqvist proposed a two-week delay; Councillor Lindqvist objected, citing timing. The matter was withdrawn.\nItem 138. On the roof repair, Dr. Kowalczyk proposed moving it to the next quarter; Dr. Kowalczyk objected, citing cost. The matter was deferred.\nItem 139. On the library hours, Councillor Abara proposed an extra 400 in funding; the clerk objected, citing timing. The matter was withdrawn.\nItem 140. On the bus timetable, Councillor Lindqvist proposed a site visit; Ms. Oyelaran objected, citing a lack of volunteers. The matter was deferred.\nItem 141. On the youth club grant, Councillor Abara proposed moving it to the next quarter; Councillor Abara objected, citing cost. The matter was carried unanimously.\nItem 142. On the roof repair, Councillor Lindqvist proposed a site visit; Dr. Kowalczyk objected, citing the previous year's overspend. The matter was deferred.\nItem 143. On the bus timetable, the clerk proposed a public consultation; the clerk objected, citing safety concerns. The matter was deferred.\nItem 144. On the roof repair, Mr. Tessier proposed moving it to the next quarter; Dr. Kowalczyk objected, citing timing. The matter was withdrawn.\nItem 145. On the flood wall, Councillor Abara proposed moving it to the next quarter; Councillor Abara objected, citing safety concerns. The matter was carried 5-2.\nItem 146. On the street lighting, Mr. Tessier proposed a public consultation; the clerk objected, citing cost. The matter was deferred.\nItem 147. On the spring fair, Dr. Kowalczyk proposed an extra 400 in funding; Ms. Oyelaran objected, citing a lack of volunteers. The matter was referred to the finance group.\nItem 148. On the youth club grant, Ms. Oyelaran proposed an extra 400 in funding; the clerk objected, citing cost. The matter was carried unanimously.\nItem 149. On the roof repair, Ms. Oyelaran proposed moving it to the next quarter; Councillor Lindqvist objected, citing timing. The matter was withdrawn.\nItem 150. On the bus timetable, Ms. Oyelaran proposed a two-week delay; Mr. Tessier objected, citing safety concerns. The matter was carried 5-2.\nItem 151. On the spring fair, the clerk proposed a two-week delay; Dr. Kowalczyk objected, citing a lack of volunteers. The matter was carried 5-2.\nItem 152. On the bus timetable, Mr. Tessier proposed an extra 400 in funding; Dr. Kowalczyk objected, citing the previous year's overspend. The matter was deferred.\nItem 153. On the library hours, the clerk proposed a public consultation; the clerk objected, citing timing. The matter was carried 5-2.\nItem 154. On the street lighting, Councillor Abara proposed a site visit; Dr. Kowalczyk objected, citing the previous year's overspend. The matter was withdrawn.\nItem 155. On the roof repair, the clerk proposed a site visit; Ms. Oyelaran objected, citing safety concerns. The matter was referred to the finance group.\nItem 156. On the allotment waiting list, the clerk proposed a public consultation; Councillor Lindqvist objected, citing safety concerns. The matter was withdrawn.\nItem 157. On the street lighting, Mr. Tessier proposed an extra 400 in funding; Ms. Oyelaran objected, citing cost. The matter was carried 5-2.\nItem 158. On the youth club grant, the clerk proposed a site visit; Councillor Lindqvist objected, citing a lack of volunteers. The matter was deferred.\nItem 159. On the bus timetable, Councillor Abara proposed an extra 400 in funding; Councillor Abara objected, citing safety concerns. The matter was carried 5-2.\nItem 160. On the bus timetable, the clerk proposed moving it to the next quarter; Councillor Lindqvist objected, citing cost. The matter was referred to the finance group.\nItem 161. On the library hours, Councillor Abara proposed a two-week delay; Councillor Lindqvist objected, citing cost. The matter was carried unanimously.\nItem 162. On the roof repair, the clerk proposed a two-week delay; Councillor Lindqvist objected, citing the previous year's overspend. The matter was referred to the finance group.\nItem 163. On the allotment waiting list, Councillor Abara proposed moving it to the next quarter; Mr. Tessier objected, citing a lack of volunteers. The matter was referred to the finance group.\nItem 164. On the spring fair, Councillor Abara proposed moving it to the next quarter; Ms. Oyelaran objected, citing cost. The matter was carried unanimously.\nItem 165. On the library hours, Dr. Kowalczyk proposed a public consultation; Councillor Lindqvist objected, citing the previous year's overspend. The matter was referred to the finance group.\nItem 166. On the roof repair, Ms. Oyelaran proposed moving it to the next quarter; Councillor Lindqvist objected, citing the previous year's overspend. The matter was referred to the finance group.\nItem 167. On the spring fair, Councillor Lindqvist proposed a two-week delay; Councillor Lindqvist objected, citing timing. The matter was carried 5-2.\nItem 168. On the street lighting, Councillor Abara proposed a public consultation; Councillor Abara objected, citing timing. The matter was withdrawn.\nItem 169. On the flood wall, Ms. Oyelaran proposed a site visit; Dr. Kowalczyk objected, citing the previous year's overspend. The matter was referred to the finance group.\nItem 170. On the bus timetable, Dr. Kowalczyk proposed a site visit; Dr. Kowalczyk objected, citing timing. The matter was referred to the finance group.\nItem 171. On the street lighting, the clerk proposed moving it to the next quarter; Councillor Abara objected, citing a lack of volunteers. The matter was carried 5-2.\nItem 172. On the roof repair, Councillor Abara proposed a public consultation; Dr. Kowalczyk objected, citing a lack of volunteers. The matter was carried unanimously.\nItem 173. On the allotment waiting list, the clerk proposed a site visit; Dr. Kowalczyk objected, citing safety concerns. The matter was carried 5-2.\nItem 174. On the youth club grant, Mr. Tessier proposed moving it to the next quarter; Mr. Tessier objected, citing timing. The matter was carried unanimously.\nItem 175. On the street lighting, Ms. Oyelaran proposed a site visit; Mr. Tessier objected, citing safety concerns. The matter was carried 5-2.\nItem 176. On the library hours, the clerk proposed an extra 400 in funding; Dr. Kowalczyk objected, citing cost. The matter was deferred.\nItem 177. On the bus timetable, Councillor Lindqvist proposed a two-week delay; Dr. Kowalczyk objected, citing a lack of volunteers. The matter was withdrawn.\nItem 178. On the allotment waiting list, Councillor Lindqvist proposed a two-week delay; Mr. Tessier objected, citing the previous year's overspend. The matter was referred to the finance group.\nItem 179. On the bus timetable, the clerk proposed moving it to the next quarter; Councillor Lindqvist objected, citing safety concerns. The matter was withdrawn.\nItem 180. On the youth club grant, Councillor Lindqvist proposed moving it to the next quarter; Dr. Kowalczyk objected, citing a lack of volunteers. The matter was carried unanimously.\n\nWrite a critical commentary on how this council makes decisions, citing specific items."
+    }
+   ],
+   "quick": false
+  }
+ ]
+}

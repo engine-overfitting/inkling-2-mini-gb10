@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Verify a checkout on the intended GB10. Use the same paths as scripts/inkling.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source scripts/env.sh
+py=.venv/bin/python
+usage(){
+    echo 'Usage  scripts/check [--client-only|--host-only|--sanitizers]' >&2
+    exit 2
+}
+if [[ ${1-} == --profile ]]; then [[ $# -eq 2 ]] || usage; else [[ $# -le 1 ]] || usage; fi
+case "${1-}" in
+    ""|--client-only|--host-only|--device|--profile|--sanitizers|--instrument) ;;
+    *) usage ;;
+esac
+# Device runs under a launcher profile. Published speeds use overfitting.
+profiles=(overfitting fp8)
+build_kernel_tests(){
+    mkdir -p .run
+    local flags=(-O3 -std=c++17 "-gencode=arch=compute_121a,code=sm_121a")
+    nvcc "${flags[@]}" tests/sampling.cu runtime/cuda/sample.cu -o .run/test-sampling -lcublas
+    nvcc "${flags[@]}" tests/transport.cu -o .run/test-transport -lcublas
+    nvcc "${flags[@]}" tests/attention.cu runtime/cuda/attention.cu -o .run/test-attention -lcublas
+}
+if [[ ${1-} == --sanitizers ]]; then
+    command -v compute-sanitizer >/dev/null
+    build_kernel_tests
+    exec scripts/gpu-run scripts/check --instrument
+fi
+if [[ ${1-} == --instrument ]]; then
+    export GB10_TIGHT=15 GB10_BRIDGE=2
+    compute-sanitizer --version
+    check=(compute-sanitizer --error-exitcode 13)
+    for target in transport attention sampling; do
+        echo "Checking $target"
+        "${check[@]}" --tool memcheck --leak-check full --padding 32 ".run/test-$target" 512
+        "${check[@]}" --tool synccheck --num-cuda-barriers 64 ".run/test-$target" 512
+    done
+    "${check[@]}" --tool racecheck --racecheck-report analysis --num-cuda-barriers 64 .run/test-attention
+    "${check[@]}" --tool initcheck .run/test-attention
+    exit
+fi
+if [[ ${1-} == --device ]]; then
+    .run/test-sampling 32768
+    .run/test-transport
+    GB10_TIGHT=15 GB10_BRIDGE=2 .run/test-attention
+    cargo test --release --manifest-path runtime/Cargo.toml --locked -- --ignored --test-threads=1
+    GB10_CAP=16384 "$py" tests/live.py
+    exit
+fi
+if [[ ${1-} == --profile ]]; then
+    # A fresh process per profile: no setting leaks into the bare run
+    # above or into the next profile. profile.sh needs env.sh first.
+    export GB10_PROFILE=$2
+    source scripts/profile.sh
+    env | LC_ALL=C sort | grep '^GB10_' | paste -sd ' '
+    GB10_CAP=16384 "$py" tests/live.py
+    # The greedy screen (overfitting) or guard (fp8) against the full head.
+    GB10_CAP=16384 "$py" tests/screen.py
+    if [[ $2 == overfitting ]]; then
+        # Distant tiles start at 18,432 positions: a larger session
+        # exercises the far view (GB10_FAR) and its references.
+        GB10_CAP=65536 "$py" tests/far.py
+    fi
+    exit
+fi
+if [[ ${1-} == --client-only ]]; then
+    scripts/build --client-only
+else
+    scripts/build
+    cargo test --release --manifest-path runtime/Cargo.toml --locked
+fi
+"$py" tests/test_chat.py
+"$py" tests/test_window.py
+"$py" tests/profiles.py
+"$py" tests/settings.py
+"$py" tests/summary.py
+"$py" tools/results.py
+if [[ ${1-} == --host-only || ${1-} == --client-only ]]; then exit 0; fi
+build_kernel_tests
+# One lock hold per part keeps each hold short for other queued jobs.
+scripts/gpu-run scripts/check --device
+for profile in "${profiles[@]}"; do
+    echo "Checking the $profile profile"
+    scripts/gpu-run scripts/check --profile "$profile"
+done

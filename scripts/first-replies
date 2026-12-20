@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# One worker. First stream token to last, identical documents across runs.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source scripts/env.sh
+source scripts/profile.sh
+: "${SPEEDBENCH:?Point SPEEDBENCH to the checkout of knapcio/speedbench at e95a638}"
+name=${1:?Usage  scripts/first-replies NAME [arguments to tools/mixed.py]}
+[[ "$name" =~ ^[[:alnum:]_-]+$ ]] || { echo "Use letters, numbers, - or _" >&2; exit 2; }
+shift
+root=${RESULTS:-$PWD/.run}
+mkdir -p "$root"
+out=$root/$name
+mkdir "$out"
+export PYTHONPATH="$SPEEDBENCH${PYTHONPATH:+:$PYTHONPATH}"
+export GB10_MONITOR="$out/device.csv"
+bin=${INKLING_BIN:-$PWD/runtime/target/release/inkling-gb10}
+python=.venv/bin/python
+command=$("$python" -c 'import shlex, sys; print(shlex.quote(sys.argv[1]))' "$bin")
+sha256sum "$bin" >"$out/engine.sha256"
+env | LC_ALL=C sort | grep -E '^(GB10_|DFLASH2=|INKLING_|SPEEDBENCH=)' >"$out/settings.env"
+echo "Recording replies in $out/replies.jsonl" >&2
+scripts/gpu-run "$python" tools/mixed.py --command "$command" "$@" \
+    >"$out/replies.jsonl" 2>"$out/worker.log" || {
+    tail -20 "$out/worker.log" >&2
+    exit 1
+}
+"$python" tools/mixed_summary.py "$out/replies.jsonl" | tee "$out/summary.json"

@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+source "$root/scripts/env.sh"
+source "$root/scripts/profile.sh"
+case "${1-}" in
+    chat) app="$root/chat/cli.py"; export GB10_INTERACTIVE=1;;
+    serve) app="$root/chat/server.py";;
+    ui) app="$root/chat/window.py";;
+    runtime) app="";;
+    settings) env | LC_ALL=C sort | grep -E '^(GB10_|INKLING_SNAPSHOT=|DFLASH2=)'; exit;;
+    *) echo 'Usage   scripts/inkling {chat|ui|serve|runtime|settings} [options]' >&2; exit 2;;
+esac
+shift
+export INKLING_BIN="${INKLING_BIN:-$root/runtime/target/release/inkling-gb10}"
+if [[ -n "$app" ]]; then
+    cmd=("$root/.venv/bin/python" "$app")
+    if [[ "${1-}" == --help || "${1-}" == -h ]]; then exec "${cmd[@]}" "$@"; fi
+else
+    cmd=("$INKLING_BIN")
+fi
+[[ -x "$INKLING_BIN" && -x "${cmd[0]}" ]] || { echo 'Run scripts/build first.' >&2; exit 1; }
+[[ -r "$INKLING_SNAPSHOT/model-00001-of-00001.safetensors" ]] ||
+    { echo 'Set INKLING_SNAPSHOT to the local model directory.' >&2; exit 1; }
+exec "$root/scripts/gpu-run" "${cmd[@]}" "$@"

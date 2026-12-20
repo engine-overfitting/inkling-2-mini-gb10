@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Inkling 2 Mini · GB10</title>
+<style>
+:root {
+  color-scheme:light dark;
+  --bg:#f8f9f6; --paper:white; --fg:#152b29; --soft:#536962; --line:#d7dfda;
+  --accent:#006c57; --pale:#e3eee7; --warn:#a23221; --button:white;
+  font:16px/1.55 system-ui,sans-serif;
+}
+@media(prefers-color-scheme:dark) {
+  :root {
+    --bg:#101716; --paper:#182321; --fg:#edf3ef; --soft:#a0b7af; --line:#31413d;
+    --accent:#8de5ba; --pale:#1d3630; --button:#10241f; --warn:#ffa992;
+  }
+}
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+body {margin:0; background:var(--bg); color:var(--fg); display:grid; height:100dvh; grid-template-rows:auto 1fr auto}
+button,input,textarea,select {font:inherit; color:inherit}
+button,summary,select {cursor:pointer}
+button {border:0; background:none; border-radius:9px; padding:8px 12px; font-weight:550}
+button:disabled {cursor:default; opacity:.53}
+button:not(:disabled):hover {background:var(--pale)}
+:focus-visible {outline:2px solid var(--accent); outline-offset:3px}
+button,header,.tools,.brand,.usage,.row {display:flex; align-items:center; gap:9px}
+header {border-bottom:1px solid var(--line); justify-content:space-between; padding:14px 4vw; font-size:14px}
+header button {font-size:13px}
+.brand {font-size:17px; letter-spacing:-.04em; font-weight:680}
+svg {fill:none; stroke:currentColor; stroke-width:1.75; stroke-linejoin:round; stroke-linecap:round; width:18px; height:18px}
+.brand svg {color:var(--accent); width:28px; height:28px}
+.usage {margin-left:auto; margin-right:1vw}
+.progress {height:5px; width:82px; border-radius:10px; background:var(--line); overflow:hidden}
+#fill {display:block; height:100%; background:var(--accent)}
+small,.stats,.label,.usage {font:12px/1.65 ui-monospace,monospace; color:var(--soft)}
+.label {text-transform:uppercase; letter-spacing:.08em}
+main {overflow-y:auto; scrollbar-gutter:stable both-edges; min-height:0}
+.wrap {width:min(760px,91vw); max-width:100%; margin:auto}
+#empty {display:flex; min-height:100%; padding:30px 0; flex-direction:column; justify-content:center; align-items:center; text-align:center}
+h1 {font:normal clamp(38px,5vw,62px)/1.1 Georgia,serif; letter-spacing:-.056em; margin:16px 0 20px; overflow-wrap:anywhere; max-width:100%}
+h1 em {color:var(--accent)}
+#example {color:var(--soft); max-width:34em; font-size:15px; line-height:1.6; padding:9px 12px; text-wrap:balance}
+#example:hover {color:var(--accent)}
+#example::after {content:'↗'; color:var(--accent); font-size:16px}
+#log {padding:0 0 14px}
+article {padding-top:32px}
+.question,.answer,.thought {white-space:pre-wrap; overflow-wrap:anywhere}
+.question {background:var(--pale); width:fit-content; margin:0 0 24px auto; max-width:90%; border-radius:16px 16px 3px 16px; padding:11px 16px}
+.answer {font:18px/1.63 Georgia,serif}
+details {color:var(--soft); font-size:14px; margin:8px 0}
+.thought {padding:6px 0 6px 14px; border-left:2px solid var(--line)}
+.row {color:var(--accent); font-weight:650; font-size:14px; margin-bottom:4px}
+.row button {margin-left:auto; color:var(--soft); font-size:12px; padding:4px 9px}
+.stats {margin-top:12px; display:flex; flex-wrap:wrap; gap:0 15px}
+footer {padding-bottom:max(12px,env(safe-area-inset-bottom)); background:var(--bg)}
+form {padding:13px; background:var(--paper); border:1px solid var(--line); box-shadow:0 4px 18px #102d2210; border-radius:18px}
+form:focus-within {border-color:var(--accent)}
+textarea {display:block; padding:1px 4px; width:100%; border:0; resize:none; max-height:24dvh; background:none; outline:none!important}
+.tools {font-size:13px; margin-top:10px; color:var(--soft); gap:16px}
+select,input {color:var(--fg); background:var(--bg); padding:5px; border:1px solid var(--line); border-radius:7px}
+input {width:68px}
+#send {background:var(--accent); color:var(--button); margin-left:auto; min-height:37px}
+#send:hover {filter:brightness(.91)}
+#send.stop {background:var(--fg); color:var(--bg)}
+#notice {font-size:14px; color:var(--warn); padding:8px 3px}
+#status {display:block; margin:8px 3px 0; white-space:nowrap; text-overflow:ellipsis; overflow:hidden}
+@media(max-width:590px) {
+  .progress,.desktop {display:none}
+  header {gap:4px; padding:10px 3vw}
+  .brand {gap:4px; font-size:15px}
+  .usage {margin-right:0; font-size:11px}
+  header button {padding:8px}
+  .tools {gap:10px; font-size:12px}
+  .tools label {display:grid; gap:2px}
+  .wrap {width:93vw}
+  .answer {font-size:17px}
+  .stats,small,.label {font-size:11px}
+  h1 {font-size:35px}
+}
+</style>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 28 28" aria-hidden="true">
+      <path d="m4 24 5-14L24 4l-6 15-14 5Zm0 0 8-8"/><circle cx="14" cy="14" r="2.7"/>
+    </svg>
+    Inkling 2 Mini
+  </div>
+  <div class="usage" title="Tokens in this session including thinking and control markers">
+    <div class="progress"><i id="fill"></i></div><span id="usage"></span>
+  </div>
+  <button id="reset" disabled title="Return to the initial prompt" aria-label="Reset conversation">
+    <svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg><span class="desktop">Reset</span>
+  </button>
+</header>
+<main>
+  <section class="wrap" id="empty">
+    <div class="label" id="profile">GB10 · Local session</div>
+    <h1>Ask <em>Inkling.</em></h1>
+    <button type="button" id="example" hidden></button>
+  </section>
+  <section class="wrap" id="log" aria-label="Conversation"></section>
+</main>
+<footer>
+  <div class="wrap">
+    <div id="notice" role="alert" hidden></div>
+    <form>
+      <textarea id="input" rows="2" aria-label="Message" placeholder="Message Inkling…" required></textarea>
+      <div class="tools">
+        <label>Temperature <input id="temp" type="number" min="0" max="2" step="0.1" value="1" required></label>
+        <label>Max tokens <select id="limit"></select></label>
+        <button id="send" disabled>Send <svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
+      </div>
+    </form>
+    <small role="status" id="status">Connecting to the local worker…</small>
+  </div>
+</footer>
+<template id="turn">
+  <article>
+    <div dir="auto" class="question"></div>
+    <div class="row">Inkling <button hidden>Copy</button></div>
+    <details hidden><summary>Thinking</summary><div dir="auto" class="thought"></div></details>
+    <div dir="auto" class="answer"></div>
+    <div class="stats"></div>
+  </article>
+</template>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const input=$('#input'), send=$('#send'), log=$('#log'), main=$('main'), reset=$('#reset');
+const arrow=send.lastElementChild;
+let revision, busy=false, ready=false, subtitle='', follow=true;
+function message(text='') {
+  $('#notice').textContent=text;
+  $('#notice').hidden=!text;
+}
+function status(s) { $('#status').textContent=s || subtitle; }
+function usage(d) {
+  revision=d.revision;
+  $('#usage').textContent=d.used.toLocaleString()+' / '+d.capacity.toLocaleString();
+  $('#fill').style.width=(100*d.used/d.capacity)+'%';
+}
+async function post(path, data={}) {
+  const result=await fetch('/'+path, {method:'POST',headers:{'Content-Type':'application/json'},
+    cache:'no-store', body:JSON.stringify({...data, revision})});
+  if(!result.ok) throw Error((await result.json()).error || 'Request failed.');
+  return result;
+}
+function bottom() { if(follow) main.scrollTop=main.scrollHeight; }
+main.onscroll=()=>{follow=main.scrollHeight-main.scrollTop-main.clientHeight<90;};
+function usable() {
+  reset.disabled=busy || !ready || !log.childElementCount;
+  send.disabled=!ready || (!busy && !input.value.trim());
+  for(const el of [input,$('#temp'),$('#limit')]) el.disabled=busy;
+  send.classList.toggle('stop',busy);
+  send.textContent=busy?'Stop':'Send';
+  if(!busy) send.append(arrow);
+}
+function render(question) {
+  $('#empty').hidden=true;
+  const card=$('#turn').content.firstElementChild.cloneNode(true);
+  const select=s=>card.querySelector(s);
+  select('.question').textContent=question;
+  const thought=select('.thought'), answer=select('.answer'), copy=select('button');
+  copy.onclick=async()=>{
+    try {
+      await navigator.clipboard.writeText(answer.textContent);
+      copy.textContent='Copied'; setTimeout(()=>copy.textContent='Copy',1500);
+    } catch {message('Select the text to copy it manually.');}
+  };
+  log.append(card);
+  bottom();
+  return data=>{
+    if(data.thought) {
+      select('details').hidden=false;
+      thought.append(data.thought);
+    }
+    if(data.answer) answer.append(data.answer);
+    if(data.stats) {
+      const s=data.stats;
+      const duration=x=>x>=1?x.toFixed(2)+' s':Math.round(1000*x)+' ms';
+      const parts=[s.count+' tokens'];
+      if(s.decode_s>0 && s.count>s.initial_tokens)
+        parts.push(((s.count-s.initial_tokens)/s.decode_s).toFixed(1)+' tok/s');
+      if(s.text!=null) parts.push('first text '+duration(s.text));
+      if(s.draft_tokens) parts.push(s.accepted_tokens+'/'+s.draft_tokens+' accepted');
+      if(s.reason!=='eos') parts.push(({cancelled:'stopped',capacity:'context full',max:'limit reached'})[s.reason] || s.reason);
+      copy.hidden=!answer.textContent;
+      if(copy.hidden) parts.push('no visible answer');
+      const stats=select('.stats');
+      for(const value of parts) {
+        const part=document.createElement('span'); part.textContent=value; stats.append(part);
+      }
+      stats.title=s.cached.toLocaleString()+' cached tokens · first worker token '+duration(s.first)+
+        ' · rate excludes initial tokens and includes thinking';
+    }
+    bottom();
+  };
+}
+async function stop() {
+  send.disabled=true;
+  try {
+    const result=await (await post('stop')).json();
+    if(busy) status(result.stopped?'Stopping after this round…':'Finishing…');
+  } catch(e) {message(e.message); if(busy) send.disabled=false;}
+}
+send.onclick=e=>{if(busy){e.preventDefault();stop();}};
+input.oninput=()=>{
+  input.style.height='auto';input.style.height=Math.max(54,input.scrollHeight+3)+'px';
+  usable();
+};
+input.onkeydown=e=>{
+  if(e.key==='Enter' && !e.shiftKey && !e.isComposing) {e.preventDefault();$('form').requestSubmit();}
+};
+$('form').onsubmit=async e=>{
+  e.preventDefault();
+  if(busy||!ready||!input.value.trim()) return;
+  const question=input.value;
+  busy=true;message();usable();send.disabled=true;status('Reading your message…');
+  let update;
+  try {
+    const response=await post('ask',{question,temperature:Number($('#temp').value),limit:Number($('#limit').value)});
+    follow=true;update=render(question);input.value='';input.style.height='auto';
+    const reader=response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let tail='',done=false,phase='';
+    while(true) {
+      const packet=await reader.read();
+      if(packet.done) break;
+      const lines=(tail+packet.value).split('\n'); tail=lines.pop();
+      for(const line of lines) {
+        const d=JSON.parse(line);
+        if(d.error) throw Error(d.error);
+        if(d.start) {send.disabled=false;status('Waiting for the first token…');}
+        if(d.thought && phase!=='thought') {phase='thought';status('Thinking…');}
+        if(d.answer && phase!=='answer') {phase='answer';status('Writing…');}
+        update(d);
+        if(d.stats){usage(d);done=true;}
+      }
+    }
+    if(!done) throw Error('Interrupted stream.');
+  } catch(e) {
+    message(e.message+(update?' Reload to recover this conversation.':''));
+    if(update) ready=false;
+  } finally {
+    busy=false;usable();status();input.focus();
+  }
+};
+reset.onclick=async()=>{
+  if(!confirm('Clear these turns and return to the initial prompt?')) return;
+  message();
+  try {
+    usage(await (await post('reset')).json());
+    log.replaceChildren();$('#empty').hidden=false;usable();input.focus();status();
+  } catch(e) {message(e.message);}
+};
+async function start() {
+  try {
+    const d=await (await post('state')).json();
+    usage(d);
+    const label='GB10 · '+d.profile+' · '+d.effort+' effort';
+    $('#profile').textContent=label;
+    subtitle=d.label?label+' · '+d.label:label+' · Shift+Enter ↵';
+    status();
+    const example=$('#example');
+    example.textContent=d.label?'Summarize the main points in '+d.label:'Why does moonlight look silver if it comes from the sun?';
+    example.hidden=false;
+    example.onclick=()=>{input.value=example.textContent;input.oninput();input.focus();};
+    for(const n of [256,512,1024,2048,4096,8192,16384].filter(n=>n<d.capacity).concat(Math.min(d.capacity,32768))) {
+      $('#limit').add(new Option(n.toLocaleString(),n,false,n===Math.min(d.capacity,4096)));
+    }
+    for(const t of d.turns) render(t.question)(t);
+    ready=true;usable();bottom();input.focus();
+  } catch(e) {message(e.message);status('Reload to reconnect.');}
+}
+start();
+</script>
+</body>
+</html>

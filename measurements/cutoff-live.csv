@@ -1,0 +1,6 @@
+length,rule,settings,replies,seeds,tok_s,rounds,rows_per_round,committed_per_round,verify_ms_per_round,draft_ms_per_round,rows6_share,median_ttft_ms,identical_to,engine_sha256,run
+1046000,recorded,GB10_THRESHOLD=0.40 (c8653d2),24,17 29 43,49.98,1863,6.61,3.285,62.67,3.02,0.680,186.1,,b279695d3728938a,w-tr-1m
+966000,recorded,GB10_THRESHOLD=0.40 (c8653d2),24,17 29 43,49.58,1932,6.43,3.168,60.79,3.06,0.654,179.3,,b279695d3728938a,w-tr-966k
+245760,current,GB10_FLOOR=0.26 GB10_SIXTH=0.50 under its first name GB10_STRIPE (49123fa; neither binds; scan interleaving off),24,17 29 43,70.55,1968,5.12,3.110,41.08,2.97,0.364,125.1,,ec8831aa5e9e3b4b,w-tr-245k
+1046000,current,GB10_FLOOR=0.26 GB10_SIXTH=0.50 under its first name GB10_STRIPE (49123fa; scan interleaving off),24,17 29 43,52.09,2027,4.82,3.019,54.93,3.00,0.191,219.1,,ec8831aa5e9e3b4b,w-pol-1m
+4096,current,GB10_FLOOR=0.26 GB10_SIXTH=0.50 under its first name GB10_STRIPE (49123fa; scan interleaving off),24,17 29 43,90.82,2015,,3.037,30.59,2.85,,94.9,24 of 24 w-base-4096,ec8831aa5e9e3b4b,w-pol-4096

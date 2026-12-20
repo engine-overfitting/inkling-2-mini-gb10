@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# One learned-proposal trace for a fixed short question. No prompt contents from the user.
+set -euo pipefail
+if (( $# != 1 )); then echo "Usage   scripts/trace NEW-DIRECTORY" >&2; exit 2; fi
+out=$(realpath -m "$1")
+mkdir -p "$(dirname "$out")"
+mkdir -m 700 "$out"
+cd "$(dirname "$0")/.."
+source scripts/env.sh
+source scripts/profile.sh
+export GB10_CAP="${GB10_CAP:-65536}" GB10_COPY=0 GB10_TRACE=1 GB10_MONITOR="$out/device.csv"
+bin="${INKLING_BIN:-runtime/target/release/inkling-gb10}"
+command -v nsys >/dev/null || { echo 'Install Nsight Systems to collect a kernel trace.' >&2; exit 1; }
+sha256sum "$bin" >"$out/worker.sha256"
+env | LC_ALL=C sort | grep -E '^(GB10_|DFLASH2=|INKLING_|CUDA_HOME=)' >"$out/settings.env"
+cat >"$out/input" <<'EOF'
+append 200002 200004 34182 279 154554 150628 25 220 15 13 17 200010 200000 200004 32269 0 200010
+base
+gen 160 16 1 200006 199999
+quit
+EOF
+scripts/gpu-run nsys profile --trace=cuda --cuda-graph-trace=node --sample=none --cpuctxsw=none \
+    --stats=false --export=sqlite -o "$out/chat" "$bin" <"$out/input" >"$out/log" 2>&1 || {
+    tail -12 "$out/log" >&2
+    exit 1
+}
+python3 tools/profile.py "$out/chat.sqlite" --shapes >"$out/shapes.txt"
+python3 tools/profile.py "$out/chat.sqlite" --csv "$out/kernels.csv" | tee "$out/stats.txt"

@@ -1,0 +1,47 @@
+NVIDIA GB10 sm_121 48 SM L2 24576 KiB memory 121.63 GiB
+pass 0 read 1024 MiB 4660.944 us 230.37 GB/s
+pass 0 read    2 MiB 4.096 us 512.03 GB/s
+pass 0 read    8 MiB 6.194 us 1354.37 GB/s
+pass 0 read   16 MiB 13.302 us 1261.29 GB/s
+pass 0 read   32 MiB 130.955 us 256.23 GB/s
+pass 0 read   64 MiB 287.925 us 233.08 GB/s
+pass 0 read  256 MiB 1136.761 us 236.14 GB/s
+copy 1 GiB read+write 224.07 GB/s
+pass 1 read 1024 MiB 4589.440 us 233.96 GB/s
+pass 1 read    2 MiB 4.096 us 511.98 GB/s
+pass 1 read    8 MiB 6.209 us 1351.07 GB/s
+pass 1 read   16 MiB 13.424 us 1249.83 GB/s
+pass 1 read   32 MiB 131.075 us 255.99 GB/s
+pass 1 read   64 MiB 283.429 us 236.77 GB/s
+pass 1 read  256 MiB 1184.178 us 226.69 GB/s
+copy 1 GiB read+write 223.47 GB/s
+pass 2 read 1024 MiB 4603.392 us 233.25 GB/s
+pass 2 read    2 MiB 4.096 us 511.98 GB/s
+pass 2 read    8 MiB 6.210 us 1350.87 GB/s
+pass 2 read   16 MiB 11.910 us 1408.71 GB/s
+pass 2 read   32 MiB 134.668 us 249.17 GB/s
+pass 2 read   64 MiB 285.149 us 235.35 GB/s
+pass 2 read  256 MiB 1136.626 us 236.17 GB/s
+copy 1 GiB read+write 223.98 GB/s
+concurrent CPU readers  0 CPU scans 0 GPU read 231.38 GB/s
+concurrent CPU readers  1 CPU scans 24 GPU read 224.40 GB/s
+concurrent CPU readers  4 CPU scans 95 GPU read 205.23 GB/s
+concurrent CPU readers  8 CPU scans 151 GPU read 188.08 GB/s
+concurrent CPU readers 16 CPU scans 191 GPU read 175.70 GB/s
+concurrent CPU readers 16 CPU scans 195 GPU read 173.80 GB/s
+concurrent CPU readers  8 CPU scans 148 GPU read 188.42 GB/s
+concurrent CPU readers  4 CPU scans 85 GPU read 207.40 GB/s
+concurrent CPU readers  1 CPU scans 22 GPU read 229.08 GB/s
+concurrent CPU readers  0 CPU scans 0 GPU read 233.07 GB/s
+NVFP4 register MMA FP32 accum 463.02 TFLOP/s
+MXFP8 register MMA FP32 accum 230.84 TFLOP/s
+empty launch 2.034 us
+BF16 GEMM (3072) FP32 accum 95.41 TFLOP/s
+BF16 GEMM (6144) FP32 accum 99.72 TFLOP/s
+BF16 GEMM (9216) FP32 accum 97.71 TFLOP/s
+192+0 records in
+192+0 records out
+3221225472 bytes (3.2 GB, 3.0 GiB) copied, 0.591376 s, 5.4 GB/s
+192+0 records in
+192+0 records out
+3221225472 bytes (3.2 GB, 3.0 GiB) copied, 0.589067 s, 5.5 GB/s

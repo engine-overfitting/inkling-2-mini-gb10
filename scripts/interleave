@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# Start one loopback reference and one GB10 worker inside one device hold.
+# Launch via scripts/gpu-run. The reference executable must honor PORT,
+# stay in the foreground and serve /v1/models on HOST=127.0.0.1.
+set -euo pipefail
+if (( $# < 3 )); then
+    echo "Usage  scripts/interleave LABEL REFERENCE_SCRIPT REFERENCE_MODEL [--event-counts] [client options]" >&2
+    exit 2
+fi
+name=$1
+launcher=$(realpath "$2")
+ref_model=$3
+shift 3
+# Most TP=1 references only report the final usage. When both sides
+# support cumulative event counts, let the client request them.
+boundary=(--no-continuous-usage)
+expect=assumed
+if [[ ${1-} == --event-counts ]]; then
+    boundary=()
+    expect=exact
+    shift
+    if [[ ${1-} == long-pair ]]; then
+        echo "long-pair always uses the same final usage convention on both arms" >&2
+        exit 2
+    fi
+fi
+[[ $name =~ ^[[:alnum:]_-]+$ && -x $launcher ]] || { echo "Check label and launcher" >&2; exit 2; }
+cd "$(dirname "$0")/.."
+source scripts/env.sh
+: "${SPEEDBENCH:?Set SPEEDBENCH to the checkout of knapcio/speedbench at e95a638}"
+root=${RESULTS:-$PWD/.run}
+mkdir -p "$root"
+out="$root/$name"
+mkdir "$out"
+first=${REFERENCE_PORT:-8843}
+second=${PORT:-8841}
+for port in "$first" "$second"; do
+    [[ $port =~ ^[0-9]{1,5}$ ]] || { echo "Invalid port" >&2; exit 2; }
+done
+[[ $first != "$second" ]] || { echo "Use two different ports" >&2; exit 2; }
+a=http://127.0.0.1:$first
+b=http://127.0.0.1:$second
+pids=()
+cleanup(){
+    for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
+    for pid in "${pids[@]}"; do wait "$pid" 2>/dev/null || true; done
+}
+trap cleanup EXIT
+ready(){
+    for _ in {1..240}; do
+        if ! kill -0 "$1" 2>/dev/null; then tail -15 "$out/$3.log" >&2; return 1; fi
+        if curl --noproxy '*' --max-time 3 -fs "$2/v1/models" >"$out/$3-models.json"; then return; fi
+        sleep 1
+    done
+    echo "$3 did not become ready" >&2
+    return 1
+}
+for url in "$a" "$b"; do
+    if curl --noproxy '*' --max-time 2 -s "$url/" >/dev/null; then
+        echo "$url already in use" >&2
+        exit 1
+    fi
+done
+export NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost
+PORT=$first HOST=127.0.0.1 "$launcher" >"$out/reference.log" 2>&1 &
+pids+=("$!")
+ready "${pids[0]}" "$a" reference
+source scripts/profile.sh
+export PYTHONPATH="$SPEEDBENCH${PYTHONPATH:+:$PYTHONPATH}"
+export INKLING_BIN="${INKLING_BIN:-$PWD/runtime/target/release/inkling-gb10}"
+sha256sum "$INKLING_BIN" "$launcher" >"$out/sha256.txt"
+env | LC_ALL=C sort | grep -E '^(GB10_|INKLING_|DFLASH2=)' >"$out/settings.env"
+py=.venv/bin/python
+# Only the GB10 service gets the optional library override. Keep the
+# reference and measurement client on their original search paths.
+(
+    if [[ -n ${GB10_CUBLAS_DIR-} ]]; then
+        dir=$GB10_CUBLAS_DIR
+        if [[ $dir != /* || $dir == *:* || $dir == *';'* ]]; then
+            echo 'GB10_CUBLAS_DIR must be one absolute directory.' >&2
+            exit 2
+        fi
+        export LD_LIBRARY_PATH="$dir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+        scripts/libraries --require-cublas "$dir" >"$out/libraries.sha256"
+    fi
+    exec "$py" chat/server.py --port "$second"
+) >"$out/gb10.log" 2>&1 &
+pids+=("$!")
+ready "${pids[1]}" "$b" gb10
+model=thinkingmachines/Inkling-2-Mini
+if [[ ${1-} == long-pair ]]; then
+    shift
+    "$py" tools/long_pair.py --url "$b" --model "$model" --label gb10 \
+        --against "$a" --other-model "$ref_model" --other-label reference \
+        --out "$out/long-pair.json" "$@" 2>&1 | tee "$out/client.log"
+    exit
+fi
+"$py" -m speedbench run --arm "reference=$a,model=$ref_model" \
+    --arm "gb10=$b,model=$model" --mode full "${boundary[@]}" --metrics \
+    --out "$out/paired-" "$@" 2>&1 | tee "$out/client.log"
+pair=("$out/paired-reference.json" "$out/paired-gb10.json")
+"$py" tools/paired_summary.py "${pair[@]}" --require-boundary "$expect" >"$out/audit.json"
+"$py" -m speedbench compare "${pair[@]}" 2>&1 | tee "$out/verdict.txt"

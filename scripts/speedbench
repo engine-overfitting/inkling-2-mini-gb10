@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Run under scripts/gpu-run. The pinned client is unmodified.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source scripts/env.sh
+source scripts/profile.sh
+: "${SPEEDBENCH:?Set SPEEDBENCH to the checkout of knapcio/speedbench at e95a638}"
+label=${1:?usage: scripts/speedbench LABEL COMMAND ...}
+shift
+out="${RESULTS:-$PWD/.run}/$label"
+mkdir -p "$out"
+env | LC_ALL=C sort | grep -E '^(GB10_|DFLASH2=|INKLING_|PORT=)' >"$out/settings.env"
+sha256sum "${INKLING_BIN:-runtime/target/release/inkling-gb10}" >"$out/engine.sha256"
+port=${PORT:-8841}
+url=http://127.0.0.1:$port
+export PYTHONPATH="$SPEEDBENCH${PYTHONPATH:+:$PYTHONPATH}"
+python=${PYTHON:-.venv/bin/python}
+"$python" chat/server.py --port "$port" >"$out/server.log" 2>&1 &
+pid=$!
+trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+for _ in {1..240}; do
+    if ! kill -0 "$pid" 2>/dev/null; then tail "$out/server.log"; exit 1; fi
+    if grep -q '^READY ' "$out/server.log" && curl --fail --silent "$url/health" >/dev/null; then break; fi
+    sleep .5
+done
+grep '^READY ' "$out/server.log"
+client=(-m speedbench)
+if [[ ${1-} == paired ]]; then client=(tools/paired_long.py); shift; fi
+"$python" "${client[@]}" "$@" --url "$url" --model thinkingmachines/Inkling-2-Mini --label "$label" \
+    --out "$out/results.json" 2>&1 | tee "$out/client.log"

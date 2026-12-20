@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Run on the host or inside the serving container, with a trusted worker.
+# nvcc --version alone does not tell us which libraries the loader selects.
+set -euo pipefail
+require=
+if [[ $# == 2 && $1 == --require-cublas && -d $2 ]]; then
+    require=$2
+elif (( $# )); then
+    echo "Usage   scripts/libraries [--require-cublas DIRECTORY]" >&2
+    exit 2
+fi
+bin=${INKLING_BIN:-"$(dirname "$0")/../runtime/target/release/inkling-gb10"}
+[[ -x $bin && -f $bin ]] || { echo "Run scripts/build first or set INKLING_BIN." >&2; exit 1; }
+export LC_ALL=C
+linked=$(ldd "$(realpath "$bin")")
+fingerprint() {
+    local path hash
+    path=$(realpath -e "$1")
+    hash=$(sha256sum < "$path")
+    printf '%s  %s\n' "${hash%% *}" "${path##*/}"
+}
+fingerprint "$bin"
+for family in libcudart libcublas libcublasLt; do
+    # Preserve embedded spaces in installation paths.
+    path=$(sed -nE "s|^[[:space:]]*${family}[.]so[.][0-9]+ => (/.*) [(]0x[0-9a-fA-F]+[)]$|\\1|p" <<<"$linked")
+    if [[ ! -f $path ]]; then
+        echo "Could not resolve $family from the worker's dynamic link map" >&2
+        exit 1
+    fi
+    if [[ -n $require && $family == libcublas* && ! $path -ef $require/$family.so.13 ]]; then
+        echo "$family resolved to $path outside the requested pair in $require" >&2
+        exit 1
+    fi
+    fingerprint "$path"
+done

@@ -1,0 +1,14 @@
+case,check,pass,prompt_tokens,completion_tokens,seconds
+chat,chat: 17*23,True,,44,
+chat,chat: capital + river,True,,,
+tools,tool call,True,,,
+tools,tool result -> answer,True,,,
+json,json_schema output,True,,,
+effort,effort none,True,46,251,
+effort,effort low,True,48,232,
+effort,effort medium,True,48,275,
+effort,effort high,True,48,275,
+effort,effort: none <= high,True,,,
+128000,needle 128K,True,128023,,42.3
+240000,needle 240K,True,240104,,103.8
+1040000,needle 1040K,True,1039784,,1176.0

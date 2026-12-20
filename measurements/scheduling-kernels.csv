@@ -1,0 +1,12 @@
+class,launches_before,ms_before,launches_after,ms_after,demanded_mb,floor_ms,ms_1046000_before,note
+NVFP4 expert up,44,12.876,44,12.510,2601,11.26,15.125,896 expert tiles x 2.903 MB per round
+NVFP4 expert down,44,5.885,44,5.793,1305,5.65,6.998,896 expert tiles x 1.456 MB
+MX expert up,4,1.727,4,1.671,344,1.487,1.990,82.85 expert tiles x 4.147 MB
+MX expert down,4,0.816,4,0.791,172,0.742,0.953,82.85 expert tiles x 2.07 MB
+dense fused input projections,48,3.378,48,3.677,743,3.216,3.552,after includes the wait of an early launch
+output projection,48,1.271,48,1.293,265,1.149,1.332,
+output head,1,1.145,1,1.155,246,1.065,1.141,
+small kernels,1103,3.642,817,,150,0.65,4.218,after not separable from overlap; span fell 1.35 ms
+attention (other track),146,1.770,146,,,,34.04,scan merge prepare_kv screen
+graph span,1442,32.566,1156,31.220,,,69.372,traced forwards; mean rows 4.62 (5.85 at 1046000)
+drafter and sampling (eager),139.2,3.552,139.5,3.612,,1.7,3.274,GPU busy per forward incl. occasional wide expert work

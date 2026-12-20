@@ -1,0 +1,28 @@
+kind,length,arm,setting,replies,tok_s,rounds,committed_per_round,verify_ms_per_round,pauses,rel_l2_pct,worst_visit_vs_current,bytes_per_tile_visit,run
+quick,1046000,current,GB10_SCREEN_SKIP=12,4,38.33,346,2.948,73.81,0,,,,sc-qb-1046000
+quick,1046000,far,GB10_FAR=1,4,47.89,316,3.228,64.44,0,,,,sc-qf-1046000
+quick,966000,current,GB10_SCREEN_SKIP=12,4,40.65,338,3.018,71.20,0,,,,sc-qb-966000
+quick,966000,far,GB10_FAR=1,4,46.29,331,3.082,63.49,0,,,,sc-qf-966000
+quick,245760,current,GB10_SCREEN_SKIP=12,4,63.51,339,3.009,44.39,0,,,,sc-qb-245760
+quick,245760,far,GB10_FAR=1,4,66.65,346,2.948,41.22,0,,,,sc-qf-245760
+replies,1046000,far,GB10_FAR=1,24,48.04,1863,3.285,65.34,0,,,,sc-f24-1046000
+replies,966000,current,GB10_SCREEN_SKIP=12,24,42.22,1946,3.145,71.49,8,,,,base-966k
+replies,966000,far,GB10_FAR=1,24,47.70,1932,3.168,63.36,0,,,,sc-f24-966000
+replies,245760,far,GB10_FAR=1,24,68.46,1968,3.110,42.49,0,,,,sc-f24-245760
+replies,4096,current,base copy,24,87.36,2015,3.037,31.91,0,,,,sc-base-4096
+replies,4096,far-off,GB10_FAR unset (24 of 24 id lists identical to base),24,87.44,2015,3.037,31.90,0,,,,sc-off-4096
+census,1046000,current,"(0,12)",4,,,,,,6.16,1.00,1592,sc-census6-1046000
+census,1046000,far,"t1=9.5 t2=5 flags=3 screen=2 (default)",4,,,,,,2.50,0.51,861,sc-census6-1046000
+census,1046000,far,"t1=9 t2=5 flags=1 screen=2",4,,,,,,2.71,0.59,861,sc-census6-1046000
+census,1046000,far,"t1=10 t2=5 flags=3 screen=2",4,,,,,,2.29,0.46,914,sc-census6-1046000
+census,245760,current,"(0,12)",4,,,,,,6.45,1.00,1797,sc-census6-245760
+census,245760,far,"t1=9.5 t2=5 flags=3 screen=2 (default)",4,,,,,,2.40,0.43,1118,sc-census6-245760
+census,1046000,current,"(0,12), chat seed 17 only",1,,,,,,4.47,1.00,1589,sc-census5-1m
+census,1046000,far,"t1=9.5 t2=5 flags=3 screen=2 (default), chat seed 17 only",1,,,,,,2.03,0.77,820,sc-census5-1m
+census,1046000,far,"t1=12 t2=8 flags=1 screen=3, chat seed 17 only",1,,,,,,0.90,0.39,1365,sc-census2-1m
+replies,4096,far-default,"overfitting profile with GB10_FAR=1 by default, merged with the exact scheduling changes (24 of 24 id lists identical to sc-base-4096)",24,90.78,2015,3.037,30.60,0,,,,sc-def-4096
+quick,1046000,far-default,"overfitting profile with GB10_FAR=1 by default, merged with the exact scheduling changes, packed view not reserved",4,49.88,316,3.228,61.80,0,,,,sc-def-q-1046000
+quick,1046000,current-merged,"GB10_FAR=0 on the same merged tree (screened packed path with the exact scheduling changes)",4,39.37,346,2.948,71.76,0,,,,sc-def0-q-1046000
+quick,966000,far-default,"overfitting profile with GB10_FAR=1 by default, merged with the exact scheduling changes",4,47.84,331,3.082,61.34,0,,,,sc-def-q-966000
+quick,245760,far-default,"overfitting profile with GB10_FAR=1 by default, merged with the exact scheduling changes",4,69.31,346,2.948,39.55,0,,,,sc-def-q-245760
+census,1046000,far,"t1=9.5 t2=5 flags=3 screen=2 (default) on the merged default tree: same errors, shares and bytes as sc-census6-1046000; pool 76.796 GiB with the census (packed view reserved)",4,,,,,,2.50,0.51,861,sc-census7-1046000

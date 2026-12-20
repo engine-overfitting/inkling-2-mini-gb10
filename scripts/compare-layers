@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Two contiguous short inputs. Check both local arithmetic with the
+# preceding captured tensors restored, and the accumulated output drift.
+set -euo pipefail
+if (( $# != 2 )); then echo "Usage   scripts/compare-layers REFERENCE-BIN NEW-DIRECTORY" >&2; exit 2; fi
+reference=$(realpath "$1")
+out=$(realpath -m "$2")
+mkdir -m 700 "$out"
+cd "$(dirname "$0")/.."
+source scripts/env.sh
+worker=$(realpath "${INKLING_BIN:-runtime/target/release/inkling-gb10}")
+python=$PWD/.venv/bin/python
+compare=$PWD/tools/compare.py
+export INKLING_WEIGHT_READ=buffered,4,32 INKLING_SCANM=0 OPENBLAS_NUM_THREADS=1
+sha256sum "$reference" "$worker" > "$out/workers.sha256"
+cd "$out"
+cat >input <<'EOF'
+first 8 200002 200004 34182 279 154554 150628 25 220
+second 8 15 13 17 200010 200000 200004 32269 0 200010
+EOF
+mkdir reference
+(cd reference && "$reference" <../input >log 2>&1) || { tail reference/log; exit 1; }
+# Do not inherit a lossy inference preset when checking BF16 arithmetic.
+for arm in local accumulated; do
+    mkdir "$arm"
+    (
+        cd "$arm"
+        for var in ${!GB10_@}; do unset "$var"; done
+        export GB10_CAP=65536 GB10_BF16_KV=1 GB10_DENSE=16 GB10_MX=8 GB10_HEAD=16
+        if [[ $arm == local ]]; then export GB10_FORCE=$out/reference; fi
+        "$worker" --probe <../input >log 2>&1 || { tail log; exit 1; }
+    )
+    for chunk in first second; do
+        "$python" "$compare" "reference/$chunk" "$arm/$chunk" >"$arm/$chunk.jsonl"
+        count=$(wc -l <"$arm/$chunk.jsonl")
+        if [[ $count -lt 795 ]]; then echo "Incomplete layer capture" >&2; exit 1; fi
+        printf '%s %s ' "$arm" "$chunk"
+        tail -1 "$arm/$chunk.jsonl"
+    done
+done

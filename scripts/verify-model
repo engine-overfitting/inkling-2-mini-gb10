@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Optional, slow verification. The fast loader pins the tensor manifest
+# but deliberately does not hash another 20 GB at every process start.
+set -euo pipefail
+# shellcheck source=scripts/env.sh
+source "$(dirname "$0")/env.sh"
+verify(){
+    local path=$1 expected=$2 actual
+    [[ -f "$path" ]] || { echo "Missing $path" >&2; return 1; }
+    actual=$(sha256sum < "$path")
+    if [[ $expected != "${actual%% *}" ]];then
+        printf 'Unexpected SHA-256 for %s\nexpected %s\nreceived %s\n' "$path" "$expected" "${actual%% *}" >&2
+        return 1
+    fi
+    printf '%s  %s\n' "$expected" "$path"
+}
+verify "$INKLING_SNAPSHOT/tokenizer.json" 7f332727f9a3f093dd452a39cc978e6757627e5dad1b0673aa4e75174f236dd6
+verify "$INKLING_SNAPSHOT/model-00001-of-00001.safetensors" 65e60f51aa1284d4fb022584908c315270334d991828bb774af60584523539d1
+if [[ -f "$INKLING_SNAPSHOT/mtp.safetensors" ]]; then
+    verify "$INKLING_SNAPSHOT/mtp.safetensors" 7c3b651317f01f73bcf4e1dceba66ef8b7e1a1eac6bc171e882e690a4b10a1d2
+fi
+if [[ -n "${DFLASH2-}" ]]; then
+    verify "$DFLASH2" 217980ab00d116693fa5946df7bbfd967caf5fac1f529afd541fbd470ddb54ee
+fi

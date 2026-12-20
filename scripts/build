@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# All Python dependencies stay in the checkout. No changes to CUDA or drivers.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source scripts/env.sh
+usage() {
+    echo 'Usage   scripts/build [--runtime-only|--client-only|--analysis]' >&2
+    exit 2
+}
+[[ $# -le 1 ]] || usage
+case "${1-}" in
+    ""|--analysis|--runtime-only|--client-only) ;;
+    *) usage ;;
+esac
+if [[ ${1-} != --client-only ]]; then
+    "$CUDA_HOME/bin/nvcc" --version | tail -2
+    rustc --version
+    cargo build --release --manifest-path runtime/Cargo.toml --locked
+    if [[ ${1-} == --runtime-only ]]; then exit 0; fi
+fi
+deps=(-r chat/requirements.txt)
+if [[ ${1-} == --analysis ]]; then deps+=(-r tools/requirements.txt); fi
+if command -v uv >/dev/null; then
+    [[ -x .venv/bin/python ]] || uv venv --python python3 .venv
+    uv pip install --python .venv/bin/python "${deps[@]}"
+else
+    [[ -x .venv/bin/python ]] || python3 -m venv .venv
+    .venv/bin/python -m pip install "${deps[@]}"
+fi
+.venv/bin/python -c 'import tokenizers; print("tokenizers",tokenizers.__version__)'
+if [[ -x "${INKLING_BIN:-runtime/target/release/inkling-gb10}" ]]; then
+    echo "Ready for scripts/inkling chat or scripts/inkling serve"
+else
+    echo "Client ready. Set INKLING_BIN to the worker path or run scripts/build --runtime-only."
+fi

@@ -1,0 +1,24 @@
+kind,length,arm,settings,replies,seeds,tok_s,rounds,committed_per_round,verify_ms_per_round,draft_ms_per_round,median_ttft_ms,identical_to_base,engine_sha256,run
+reply,4096,base,dc72611 profile,24,17 29 43,87.60,2015,3.037,31.83,2.83,95.9,,11dc5fb9bebf9004,w-base-4096
+reply,4096,base,dc72611 profile,24,17 29 43,87.26,2015,3.037,31.97,2.83,94.2,24,11dc5fb9bebf9004,w-base24b
+reply,4096,early,GB10_EARLY=1,24,17 29 43,88.10,2015,3.037,31.66,2.81,93.3,24,8224dbb934c93ac1,w-early-4096
+reply,4096,set-a,GB10_EARLY=1 GB10_BLEND3=1 GB10_GATES=1 GB10_WARM_EXPERTS=4096 GB10_PIPE=1,24,17 29 43,88.45,2015,3.037,31.43,2.91,96.4,24,dd13fdaa29e9aee6,w-all1-4096
+reply,4096,5352bf0,set-a + GB10_WARM=4096,24,17 29 43,89.99,2015,3.037,30.87,2.88,94.3,24,bbde619fd4147c5e,w-final-4096
+reply,4096,0991ac2,5352bf0 without GB10_PIPE,24,17 29 43,90.66,2015,3.037,30.65,2.85,93.6,24,f94ceb902bc70f4a,w-final2-4096
+ab,4096,base,dc72611 profile,8,17,91.39,636,3.208,32.24,2.85,94.5,8,11dc5fb9bebf9004,w-ab-base1
+ab,4096,set-a,as w-all1-4096,8,17,94.34,636,3.208,31.13,2.86,96.8,8,dd13fdaa29e9aee6,w-ab-all1
+ab,4096,base,dc72611 profile,8,17,91.12,636,3.208,32.32,2.88,95.3,8,11dc5fb9bebf9004,w-ab-base2
+ab,4096,set-a,as w-all1-4096,8,17,94.53,636,3.208,31.05,2.88,94.0,8,dd13fdaa29e9aee6,w-ab-all2
+pipe,4096,pipe-off,0991ac2 with GB10_PIPE=0,8,17,94.53,636,3.208,31.07,2.86,95.2,8,f94ceb902bc70f4a,w-pipe0a
+pipe,4096,pipe-on,0991ac2 with GB10_PIPE=1,8,17,93.49,636,3.208,31.40,2.91,97.2,8,f94ceb902bc70f4a,w-pipe1a
+pipe,4096,pipe-off,0991ac2 with GB10_PIPE=0,8,17,93.25,636,3.208,31.43,2.97,96.3,8,f94ceb902bc70f4a,w-pipe0b
+pipe,4096,pipe-on,0991ac2 with GB10_PIPE=1,8,17,94.32,636,3.208,31.10,2.90,95.3,8,f94ceb902bc70f4a,w-pipe1b
+pieces,4096,one-graph,60c670a + pieces patch with GB10_PIECES=1,8,17,94.59,636,3.208,31.02,2.88,97.9,8,8869e2825523dc66,w-pc1a
+pieces,4096,four-pieces,60c670a + pieces patch with GB10_PIECES=4,8,17,94.79,636,3.208,30.98,2.86,94.6,8,8869e2825523dc66,w-pc4a
+pieces,4096,one-graph,60c670a + pieces patch with GB10_PIECES=1,8,17,94.77,636,3.208,31.00,2.84,94.5,8,8869e2825523dc66,w-pc1b
+pieces,4096,four-pieces,60c670a + pieces patch with GB10_PIECES=4,8,17,94.85,636,3.208,30.94,2.87,94.2,8,8869e2825523dc66,w-pc4b
+reply,245760,base,dc72611 profile,4,17,63.28,339,3.009,44.55,3.00,120.1,,11dc5fb9bebf9004,w-base-245k
+reply,245760,5352bf0,5352bf0 profile,4,17,65.52,339,3.009,42.93,3.00,118.8,4,bbde619fd4147c5e,w-final-245k
+reply,1046000,base,dc72611 profile,4,17,38.28,346,2.948,73.94,3.07,186.1,,11dc5fb9bebf9004,w-base-1m
+reply,1046000,5352bf0,5352bf0 profile,4,17,39.18,346,2.948,72.12,3.11,189.1,4,984c42055d973db9,w-all-1m
+reply,1046000,0991ac2,0991ac2 profile,4,17,39.41,346,2.948,71.73,3.07,190.3,4,f94ceb902bc70f4a,w-final2-1m

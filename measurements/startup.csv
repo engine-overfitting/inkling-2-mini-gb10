@@ -1,0 +1,12 @@
+experiment,capacity,pool_gib,ready_ms
+release-t0,65536,28.998,3064.8
+release-t1,65536,28.998,2675.8
+long-release,196608,33.998,4845.4
+long-confirm,65536,28.998,7795.0
+long-deep,196608,33.998,2635.4
+inkqc-release,65536,28.998,8476.2
+inkqc-more,65536,28.998,6254.1
+final-sanity,1048576,66.498,4695.2
+release-long,196608,33.998,7786.3
+matched,196608,33.998,2848.5
+release-use,1048576,66.498,4872.8

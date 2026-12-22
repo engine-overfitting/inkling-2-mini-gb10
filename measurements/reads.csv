@@ -1,0 +1,52 @@
+run,read,engine,version,tokens,cached_before,how,read_s,image_s,launcher_pauses,paused_s,peak_c,image_sha256,note
+val-final-fill-245760,one-pass,overfitting,c7529db221a1bf2a,245760,0,"one pass, capacity 262,144",83.518,2.332,0,0.0,78,1b3d68e8952e8601,same image as val-base-fill-245760 (the 2026-12-19 build)
+val-final-fill-1046000,one-pass,overfitting,c7529db221a1bf2a,1046000,0,"one pass, default capacity",841.156,8.139,305,167.2,84,81f9c5e21982d761,differs from the benchmark image (3d0391417ca2ae28)
+val-final-reads,A-client,overfitting,c7529db221a1bf2a,245760,0,chat/document.py prepare(),83.355,2.293,0,0.0,77,1b3d68e8952e8601,the one-pass image
+val-final-reads,B1-every8192,overfitting,c7529db221a1bf2a,245760,0,"flushes every 8,192",87.146,2.252,8,3.8,82,3a49da9acc0168de,the benchmark image
+val-final-reads,B2-every32768,overfitting,c7529db221a1bf2a,245760,0,"flushes every 32,768 and at 245,760",91.470,2.267,19,9.1,82,fb754f1b86e3e716,
+val-final-reads,B3-at4096,overfitting,c7529db221a1bf2a,245760,0,"flushes at 4,096 and 245,760",96.129,2.255,31,14.9,83,3a49da9acc0168de,the benchmark image
+val-final-reads,B4-at131072,overfitting,c7529db221a1bf2a,245760,0,"flushes at 131,072 and 245,760",99.882,2.189,42,20.2,82,c1a5f2c299aa5bac,
+val-final-reads,C-client,overfitting,c7529db221a1bf2a,1046000,0,chat/document.py prepare(),911.212,7.376,512,264.5,85,81f9c5e21982d761,the one-pass image
+val-final-ckfill-245760,audit-flushes,overfitting,c7529db221a1bf2a,245760,0,"flushes at 4,096, 32,768, 131,072, 196,608 and 245,760, a 16-token reply after each; capacity 262,144, GB10_BRIDGE=1",,,15,,,3a49da9acc0168de,"segments to 4,096 / 32,768 / 131,072 / 245,760 took 1.115 / 6.714 / 30.083 / 53.503 s; launcher pauses are for the whole launch; all five images byte-identical to the audit's (the benchmark images)"
+val-final-reads-w1,G5000,overfitting,c7529db221a1bf2a,245760,0,"flushes at 5,000 and 245,760",89.294,2.254,14,6.7,81,889511b2f6d5f469,
+val-final-reads-w1,G6144,overfitting,c7529db221a1bf2a,245760,0,"flushes at 6,144 and 245,760",98.398,2.275,36,17.3,83,7527d96f340dd1a1,
+val-final-reads-w1,P-exact-client-32768,overfitting,c7529db221a1bf2a,32768,0,"chat/document.py prepare(), GB10_FAST_FILL=0",8.264,0.385,0,0.0,70,12626cf85cc6f127,
+val-final-reads-w2x,X-client,overfitting,c7529db221a1bf2a,245760,0,"chat/document.py prepare(), GB10_FAST_FILL=0",134.349,2.286,53,25.5,82,c94a1b5d27953cfc,the same image as X-audit
+val-final-reads-w2x,X-audit,overfitting,c7529db221a1bf2a,245760,0,"flushes at 4,096 and 245,760, GB10_FAST_FILL=0",147.129,2.324,87,41.9,82,c94a1b5d27953cfc,the same image as X-client
+val-final-reads131,C131,overfitting,c7529db221a1bf2a,131072,0,chat/document.py prepare(),37.083,1.279,0,0.0,68,228fe38f435ab3ad,"the benchmark image at 131,072 is 672784561bba9d8e"
+val-final-reads131,X131,overfitting,c7529db221a1bf2a,131072,0,"chat/document.py prepare(), GB10_FAST_FILL=0",45.103,1.324,0,0.0,77,b2bf3f11fcfc60cc,
+val-final-reads1m,X1M,overfitting,c7529db221a1bf2a,1046000,0,"chat/document.py prepare(), GB10_FAST_FILL=0",1544.128,7.502,655,419.9,83,f03e5f0cf796f4e9,
+frank-s4k,first question,frank,"Frankengine 21e4cc4, ingine-serve 714d9267299e3dae",4096,0,"first question, cold cache",0.9,,0,,,,
+frank-s4k,first question,frank,"Frankengine 21e4cc4, ingine-serve 714d9267299e3dae",245760,0,"first question, cold cache",62.6,,24,,,,
+frank-long,first question,frank,"Frankengine 21e4cc4, ingine-serve 714d9267299e3dae",966000,0,"first question, cold cache",518.5,,114,,,,"prompt 966,044 tokens"
+frank-long,first question,frank,"Frankengine 21e4cc4, ingine-serve 714d9267299e3dae",1046000,0,"first question, cold cache",588.3,,133,,,,"prompt 1,046,044 tokens"
+sglang-s4k,first question,sglang,lmsysorg/sglang@sha256:efac853b46811ccb,4096,0,"first question, cold cache",2.2,,0,,,,
+sglang-s245a,document,sglang,lmsysorg/sglang@sha256:efac853b46811ccb,196608,0,document alone,109.0,,11,,,,
+sglang-s245a,first question,sglang,lmsysorg/sglang@sha256:efac853b46811ccb,245760,196608,"first question, extending the cached part",49.5,,3,,,,
+sglang-long,document,sglang,lmsysorg/sglang@sha256:efac853b46811ccb,965888,0,document alone,859.7,,216,,,,"incomplete: 655,360 of 965,888 tokens read when SGLang stopped its own server after its start-up warmup request timed out"
+sglang-long2,document,sglang,lmsysorg/sglang@sha256:efac853b46811ccb,965888,0,document alone,1744.1,,185,,,,
+sglang-long3,document,sglang,lmsysorg/sglang@sha256:efac853b46811ccb,245760,0,document alone,153.5,,17,,,,--hybrid-cache-checkpoints-level 3
+sglang-long3,document,sglang,lmsysorg/sglang@sha256:efac853b46811ccb,965888,245760,"document alone, extending the cached part",1797.1,,358,,,,--hybrid-cache-checkpoints-level 3
+sglang-long3,document,sglang,lmsysorg/sglang@sha256:efac853b46811ccb,1045888,965888,"document alone, extending the cached part",331.9,,38,,,,--hybrid-cache-checkpoints-level 3
+sglang-reuse2,document,sglang,lmsysorg/sglang@sha256:efac853b46811ccb,130944,0,document alone,56.4,,6,,,,default --hybrid-cache-checkpoints-level 2
+sglang-reuse2,second question,sglang,lmsysorg/sglang@sha256:efac853b46811ccb,131056,0,"second question, nothing reused",59.9,,8,,,,default --hybrid-cache-checkpoints-level 2
+sglang-reuse2,document,sglang,lmsysorg/sglang@sha256:efac853b46811ccb,131072,0,"document alone, after a flush",58.0,,5,,,,default --hybrid-cache-checkpoints-level 2
+sglang-reuse3,document,sglang,lmsysorg/sglang@sha256:efac853b46811ccb,130944,0,document alone,52.2,,6,,,,--hybrid-cache-checkpoints-level 3
+sglang-reuse3,document,sglang,lmsysorg/sglang@sha256:efac853b46811ccb,131072,0,"document alone, after a flush",53.0,,9,,,,--hybrid-cache-checkpoints-level 3
+sglang-lookup245,document,sglang,lmsysorg/sglang@sha256:efac853b46811ccb,245760,0,document alone,147.0,,,,,,pauses not counted per read
+sglang-lookup1046,document,sglang,lmsysorg/sglang@sha256:efac853b46811ccb,1045888,0,document alone,2158.3,,,,,,pauses not counted per read
+vllm-s4k,first question,vllm,vllm/vllm-openai@sha256:c2dc759f5984f69c,4096,0,"first question, cold cache",1.6,,0,,,,
+vllm-s245a,first question,vllm,vllm/vllm-openai@sha256:c2dc759f5984f69c,245760,0,"first question, cold cache",153.5,,41,,,,
+vllm-s245b,first question,vllm,vllm/vllm-openai@sha256:c2dc759f5984f69c,245760,0,"first question, cold cache",157.4,,37,,,,
+vllm-long2,first question,vllm,vllm/vllm-openai@sha256:c2dc759f5984f69c,245760,0,"first question, cold cache",156.9,,35,,,,
+vllm-long2,document,vllm,vllm/vllm-openai@sha256:c2dc759f5984f69c,966000,245760,"document alone, extending the cached part",1238.0,,331,,,,
+vllm-long2,document,vllm,vllm/vllm-openai@sha256:c2dc759f5984f69c,1046000,965952,"document alone, extending the cached part",200.2,,62,,,,
+vllm-long,first question,vllm,vllm/vllm-openai@sha256:c2dc759f5984f69c,1046000,0,"first question, cold cache",1618.7,,391,,,,
+vllm-reuse,first question,vllm,vllm/vllm-openai@sha256:c2dc759f5984f69c,131056,0,"first question, cold cache",64.8,,0,,,,
+vllm-reuse,second question,vllm,vllm/vllm-openai@sha256:c2dc759f5984f69c,131056,0,"second question, nothing reused",68.3,,15,,,,
+vllm-reuse,document,vllm,vllm/vllm-openai@sha256:c2dc759f5984f69c,131056,0,"document alone, after a reset",68.7,,20,,,,
+vllm-reuse,first question,vllm,vllm/vllm-openai@sha256:c2dc759f5984f69c,131072,0,"first question, cold cache, after a reset",65.2,,12,,,,
+vllm-ref131,first question,vllm,vllm/vllm-openai@sha256:c2dc759f5984f69c,131072,0,"first question, cold cache, no drafter",63.8,,,,,,pauses not counted per read
+vllm-ref245,first question,vllm,vllm/vllm-openai@sha256:c2dc759f5984f69c,245760,0,"first question, cold cache, no drafter",157.4,,,,,,pauses not counted per read
+vllm-power-245760,first question,vllm,vllm/vllm-openai@sha256:c2dc759f5984f69c,245760,0,"first question, cold cache, no drafter",158.9,,,,,,the independent audit's run; pauses not counted per read
+vllm-power-1046000,first question,vllm,vllm/vllm-openai@sha256:c2dc759f5984f69c,1046000,0,"first question, cold cache, no drafter",1609.3,,,,,,the independent audit's run; pauses not counted per read

@@ -86,9 +86,9 @@ different number of tokens per round; time per round is the stable quantity.
   lengths, 2.1 to 4.1 times as fast as vLLM and 2.0 to 4.7 times as fast as SGLang. To make vLLM and SGLang reuse a
   document that is already read, the document was sent alone first, cut where their caches can resume (a multiple of 64
   tokens for vLLM, of 128 for SGLang), and SGLang was started with `--hybrid-cache-checkpoints-level 3` at the three
-  longer lengths; without that, a second question read the document again from the start. Frankengine read the ~1.046M
-  document in 9.8 min, faster than this engine's 14 min; vLLM took about 27 min and SGLang 36 min (wall time, cooling
-  pauses included).
+  longer lengths; without that, a second question read the document again from the start. Read from the start, the
+  ~1.046M document took Frankengine 9.8 min, faster than this engine's 14 min, vLLM about 27 min and SGLang 36 min (wall
+  time, cooling pauses included).
 
 - The maximum context is 1,048,576 tokens with the drafter loaded; the device pool is 68.8 GiB at that capacity and 29.1
   GiB with `GB10_CAP=65536`.
@@ -110,11 +110,12 @@ different number of tokens per round; time per round is the stable quantity.
   and 286 for the previous build on the same images (paired, p = 1.0), which matched the `fp8` profile in the same test.
   Those are the benchmark images, written by the audit's read in checkpointed steps. On the image the shipped client
   writes, the same questions score 205 at 1,046,000 and 268 at 245,760; stock vLLM with the original weights scores 224
-  and 276, stock SGLang 213 and 277. Pooled over three lengths neither image differs from vLLM (p = 0.86 and 0.81), and
-  seven reads of the 245,760-token document by this build score 255 to 290, so the test cannot resolve a difference of
-  less than about 20 questions. At 1,046,000 all three of this engine's images tested there (215, 205 and 208) score 9
-  to 19 below vLLM and level with SGLang, so a cost of a few points from the lossy profile at that length is neither
-  shown nor excluded. No way of reading scored best at every length. The lookups themselves are hard for the model: read
+  and 276, stock SGLang 213 and 277. At 1,046,000 the client's image is 19 below vLLM (paired, p = 0.027) and all three
+  of this engine's images tested there (215, 205 and 208) are 9 to 19 below vLLM and level with SGLang, so a cost of a
+  few points from the lossy profile at that length is neither shown nor excluded. Pooled over three lengths neither
+  image differs from vLLM (p = 0.86 and 0.81). Seven reads of the 245,760-token document by this build score 255 to 290,
+  and the test does not resolve differences of less than about 20 questions; no way of reading scored best at every
+  length, so nothing here supports changing how the client reads. The lookups themselves are hard for the model: read
   [docs/QUALITY.md](docs/QUALITY.md#missing-numbers-in-long-logs) before relying on one.
 
 How these numbers were taken, what each optimization contributed and what was tried and rejected:

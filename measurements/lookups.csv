@@ -1,0 +1,23 @@
+run,date,length,engine,version,image,correct,total,finish_stop,finish_length
+vllm-ref131,2026-12-20,131072,vllm,vllm/vllm-openai@sha256:c2dc759f5984f69c,"its own read, BF16 KV, no drafter",264,400,394,6
+val-final-auditimg-lookup-131072,2026-12-20,131072,overfitting,c7529db221a1bf2a,the audit's checkpointed read (benchmark image),267,400,,
+val-final-clientimg-lookup-131072,2026-12-20,131072,overfitting,c7529db221a1bf2a,the shipped client's read (one-pass image),286,400,,
+val-final-xclientimg-lookup-131072,2026-12-20,131072,overfitting,c7529db221a1bf2a,the client's read with GB10_FAST_FILL=0,275,400,,
+vllm-power-245760,2026-12-18/19,245760,vllm,vllm/vllm-openai@sha256:c2dc759f5984f69c,"its own read, BF16 KV, no drafter (the independent audit's run)",276,400,376,24
+vllm-ref245,2026-12-20,245760,vllm,vllm/vllm-openai@sha256:c2dc759f5984f69c,"its own read, BF16 KV, no drafter (rerun of the audit's launch)",276,400,376,24
+sglang-lookup245,2026-12-20,245760,sglang,lmsysorg/sglang@sha256:efac853b46811ccb,"its own read, BF16 KV, DSpark verifying greedily",277,400,389,11
+val-final-lookup-245760,2026-12-20,245760,overfitting,c7529db221a1bf2a,the audit's checkpointed read (benchmark image),286,400,,
+val-final-ckimg-lookup-245760,2026-12-20,245760,overfitting,c7529db221a1bf2a,the final build's read with the audit's flushes (byte-identical to the benchmark image),286,400,,
+val-final-fillimg-lookup-245760,2026-12-20,245760,overfitting,c7529db221a1bf2a,the shipped client's read (one-pass image),268,400,,
+val-base-fillimg-lookup-245760,2026-12-20,245760,overfitting,11dc5fb9bebf9004,the shipped client's read (one-pass image),268,400,,
+val-final-xclientimg-lookup-245760,2026-12-20,245760,overfitting,c7529db221a1bf2a,the client's read with GB10_FAST_FILL=0,256,400,,
+val-final-g5000img-lookup-245760,2026-12-20,245760,overfitting,c7529db221a1bf2a,"flushes at 5,000 and 245,760",255,400,,
+val-final-g6144img-lookup-245760,2026-12-20,245760,overfitting,c7529db221a1bf2a,"flushes at 6,144 and 245,760",258,400,,
+val-final-b4img-lookup-245760,2026-12-20,245760,overfitting,c7529db221a1bf2a,"flushes at 131,072 and 245,760",289,400,,
+val-final-b2img-lookup-245760,2026-12-20,245760,overfitting,c7529db221a1bf2a,"flushes every 32,768 and at 245,760",290,400,,
+vllm-power-1046000,2026-12-18/19,1046000,vllm,vllm/vllm-openai@sha256:c2dc759f5984f69c,"its own read, BF16 KV, no drafter (the independent audit's run)",224,400,319,81
+sglang-lookup1046,2026-12-20,1046000,sglang,lmsysorg/sglang@sha256:efac853b46811ccb,"its own read, BF16 KV, DSpark verifying greedily",213,400,327,73
+val-final-lookup-1046000,2026-12-20,1046000,overfitting,c7529db221a1bf2a,the audit's checkpointed read (benchmark image),215,400,,
+val-final-fillimg-lookup-1046000,2026-12-20,1046000,overfitting,c7529db221a1bf2a,the shipped client's read (one-pass image),205,400,,
+val-base-fillimg-lookup-1046000,2026-12-20,1046000,overfitting,11dc5fb9bebf9004,the shipped client's read (one-pass image),206,400,,
+val-final-xclientimg-lookup-1046000,2026-12-20,1046000,overfitting,c7529db221a1bf2a,the client's read with GB10_FAST_FILL=0,208,400,,

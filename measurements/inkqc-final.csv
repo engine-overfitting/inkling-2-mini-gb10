@@ -1,0 +1,4 @@
+seed,correct,total,failed_requests,length_finishes,completion_tokens,wall_s,conc,empty_content,empty_passes,length_passes,gsm8k,qeval,lc,run
+1,285,295,0,3,115619,1239.3,1,3,0,0,195,70,20,val-final-inkqc-seed1
+2,286,295,0,5,121537,1282.1,1,3,0,0,196,70,20,val-final-inkqc-seed2
+3,286,295,0,3,115248,1220.6,1,3,0,0,196,70,20,val-final-inkqc-seed3

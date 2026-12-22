@@ -40,7 +40,7 @@ length,arm,cold_bits,refine,skip,seeds,tok_s,rounds,committed_per_round,verify_m
 1046000,screen-diagnostic,3,8,never,17,,,,,0.087,0.913,2071,1.58,0.27,,census5-1046000
 1046000,screen-diagnostic,3,10,never,17,,,,,0.251,0.749,2596,0.57,0.13,,census5-1046000
 245760,lookup-b1,43,0,12,,,,,,,,,,,286,lookup-245k-b1-r0-s12
-245760,lookup-b1-stored,43,0,0,,,,,,,,,,,286,gb10-audit power/fastb1-245760
+245760,lookup-b1-stored,43,0,0,,,,,,,,,,,286,audit power/fastb1-245760
 245760,lookup-b1,43,0,0,,,,,,,,,,,286,lookup-245k-b1
 4096,base,43,0,0,17,90.88,636,3.208,32.40,,,,,,,base-4k-a
 4096,screen,43,0,12,17,85.45,691,2.952,31.71,,,,,,,s4k-r0-s12

@@ -28,8 +28,10 @@ fn learned(
     threshold: f32,
     deep: f32,
     surprise: bool,
+    prices: Option<&[f32; 7]>,
 ) -> Vec<Offer> {
     let mut survival = 1.0_f32;
+    let mut earlier = None;
     let mut prev = 0;
     let mut offers = Vec::new();
     for step in 0..limit {
@@ -42,10 +44,15 @@ fn learned(
         let sum: f32 = v.iter().map(|x| (*x - v[best]).exp()).sum();
         let confidence = 1. / sum;
         let gap = v[best] - runner;
-        let chance = acceptance(confidence, temp, surprise);
-        survival *= chance;
-        if survival < threshold || (step >= DEEP_STEP && survival < deep) {
-            break;
+        if let Some(prices) = prices {
+            if survival * calibrated(confidence, step, earlier, None) < prices[step] {
+                break;
+            }
+        } else {
+            survival *= acceptance(confidence, temp, surprise);
+            if survival < threshold || (step >= DEEP_STEP && survival < deep) {
+                break;
+            }
         }
         if temp == 0. {
             prev = best;
@@ -69,7 +76,10 @@ fn learned(
         let gap_drawn = v[best] - v[prev];
         // The sampled atom belongs to this round even if it is very
         // unlikely. Its score may only shorten the *following* suffix.
-        if surprise && temp > 0. {
+        if prices.is_some() {
+            survival *= calibrated(confidence, step, earlier, Some(gap_drawn));
+            earlier = Some((confidence, gap_drawn));
+        } else if surprise && temp > 0. {
             survival *= (-0.25 * gap_drawn.min(6.)).exp();
         }
         stats.push([confidence, gap, gap_drawn]);
@@ -99,6 +109,51 @@ fn acceptance(confidence: f32, temp: f32, surprise: bool) -> f32 {
     } else {
         0.17 + 0.83 * confidence
     }
+}
+// Probability that the target accepts the proposal at `step` once it has
+// accepted all earlier ones, at temperature 1. `earlier` holds the previous
+// step's confidence and the score its draw lost to the best candidate. With
+// `drawn`, the same loss at this step, it is the estimate for later steps;
+// the decision to propose this step passes None. Logistic fits by
+// tools/stopping.py on traced rounds that offered all seven proposals.
+fn calibrated(confidence: f32, step: usize, earlier: Option<(f32, f32)>, drawn: Option<f32>) -> f32 {
+    // Constant, own log-odds, not the first step, ln(1 + step), previous
+    // log-odds, previous loss, own loss.
+    const BEFORE: [f32; 7] = [0.249, 0.444, -0.033, -0.467, 0.060, -0.323, 0.];
+    const AFTER: [f32; 7] = [0.460, 0.410, -0.054, -0.495, 0.069, -0.304, -0.319];
+    let odds = |c: f32| {
+        let c = c.clamp(0.001, 0.999);
+        (c / (1. - c)).ln()
+    };
+    let (past, lost) = earlier.map_or((0., 0.), |(c, d)| (odds(c), d.min(6.)));
+    let w = if drawn.is_some() { AFTER } else { BEFORE };
+    let x = [
+        1.,
+        odds(confidence),
+        if step > 0 { 1. } else { 0. },
+        (1. + step as f32).ln(),
+        past,
+        lost,
+        drawn.unwrap_or(0.).min(6.),
+    ];
+    let sum: f32 = w.iter().zip(x).map(|(w, x)| w * x).sum();
+    1. / (1. + (-sum).exp())
+}
+// What each proposal's row costs, as a share of the time one committed token
+// takes: the calibrated survival below which the row does not pay. The share
+// falls with the session length because the round's fixed cost grows. The
+// sixth row costs more the more distant tiles the far view reads.
+fn row_prices(scale: f32, pos: usize, far: bool) -> [f32; 7] {
+    let length = (pos as f32 / 1e6).min(1.);
+    let mut prices = [0.28 - 0.05 * length; 7];
+    if far && pos >= DISTANT {
+        prices[DEEP_STEP] += 0.11 * length;
+    }
+    prices.map(|p| (p * scale).min(1.))
+}
+// Whether the calibrated rule applies at a session length (`below` 0: always).
+fn calibrated_at(pos: usize, below: usize) -> bool {
+    below == 0 || pos < below
 }
 // Each conditional row depends only on earlier draws. The device already
 // produced the entire chain, but pruning at t never inspects its chosen atom.
@@ -154,11 +209,20 @@ fn parse<T: std::str::FromStr>(s: Option<&str>) -> Result<T, String> {
 struct MatchIndex {
     document: HashMap<[i32; 8], usize>,
     recent: HashMap<[i32; 8], usize>,
+    // For each indexed position, the previous one with the same key (0:
+    // none). Kept only when more than one source is examined.
+    older: Vec<u32>,
     fixed: usize,
     indexed: usize,
     suffix: usize,
+    sources: usize,
 }
+// Longest backward match that a choice between copy sources looks at.
+const LONGEST_MATCH: usize = 64;
 impl MatchIndex {
+    fn new(suffix: usize, sources: usize) -> Self {
+        Self { suffix, sources, ..Default::default() }
+    }
     fn key(&self, tokens: &[i32]) -> [i32; 8] {
         let n = if self.suffix == 0 { 8 } else { self.suffix };
         let mut key = [-1; 8];
@@ -167,6 +231,40 @@ impl MatchIndex {
     }
     fn find(&self, key: &[i32; 8]) -> Option<usize> {
         self.recent.get(key).or_else(|| self.document.get(key)).copied()
+    }
+    // Among the latest `sources` positions with this key, the one whose
+    // preceding text agrees longest with the text to continue, which is
+    // `tokens` followed by `tail`. A tie keeps `last`, the source being
+    // copied already, and otherwise the latest position.
+    fn choose(
+        &self,
+        key: &[i32; 8],
+        tokens: &[i32],
+        tail: &[Offer],
+        last: Option<usize>,
+    ) -> Option<usize> {
+        let latest = self.find(key)?;
+        if self.sources < 2 {
+            return Some(latest);
+        }
+        let length = |source: usize| {
+            let text = tail.iter().rev().map(|a| a.token).chain(tokens.iter().rev().copied());
+            let past = tokens[..source].iter().rev().copied();
+            text.zip(past).take(LONGEST_MATCH).take_while(|(a, b)| a == b).count()
+        };
+        let mut best = (0, latest);
+        let mut source = latest;
+        for _ in 0..self.sources {
+            let n = length(source);
+            if n > best.0 || (n == best.0 && last == Some(source)) {
+                best = (n, source);
+            }
+            source = self.older[source] as usize;
+            if source == 0 {
+                break;
+            }
+        }
+        Some(best.1)
     }
     // Test a possible continuation without putting any uncommitted
     // tokens in the session index. The learned prefix keeps its own
@@ -180,11 +278,16 @@ impl MatchIndex {
             key.copy_within(1.., 0);
             key[7] = offer.token;
         }
-        self.find(&self.key(&key))
+        self.choose(&self.key(&key), tokens, offers, None)
     }
     fn advance(&mut self, tokens: &[i32]) {
         for i in self.indexed.max(8)..tokens.len() {
-            self.recent.insert(self.key(&tokens[..i]), i);
+            let key = self.key(&tokens[..i]);
+            if self.sources > 1 {
+                self.older.resize(i, 0);
+                self.older.push(self.find(&key).unwrap_or(0) as u32);
+            }
+            self.recent.insert(key, i);
         }
         self.indexed = tokens.len();
     }
@@ -199,15 +302,16 @@ impl MatchIndex {
     }
     fn reset(&mut self) {
         self.recent.clear();
+        self.older.truncate(self.fixed);
         self.indexed = self.fixed;
     }
-    fn lookup(&mut self, tokens: &[i32]) -> Option<usize> {
+    fn lookup(&mut self, tokens: &[i32], last: Option<usize>) -> Option<usize> {
         let n = tokens.len();
         if n <= 8 {
             return None;
         }
         self.advance(tokens);
-        self.find(&self.key(tokens))
+        self.choose(&self.key(tokens), tokens, &[], last)
     }
 }
 pub struct Session {
@@ -242,6 +346,10 @@ impl Session {
         if !(4..=8).contains(&suffix) {
             return Err("expected a suffix length from 4 to 8".into());
         }
+        let sources = env::var("GB10_SOURCES").map_or(Ok(1), |s| parse(Some(&s)))?;
+        if !(1..=1024).contains(&sources) {
+            return Err("expected 1 to 1024 copy sources".into());
+        }
         Ok(Self {
             engine,
             can_draft,
@@ -252,7 +360,7 @@ impl Session {
             pos: 0,
             trim_floor: 0,
             draft_end: 0,
-            index: MatchIndex { suffix, ..Default::default() },
+            index: MatchIndex::new(suffix, sources),
             base: None,
         })
     }
@@ -262,7 +370,7 @@ impl Session {
         self.trim_floor = 0;
         self.draft_end = 0;
         self.base = None;
-        self.index = MatchIndex { suffix: self.index.suffix, ..Default::default() };
+        self.index = MatchIndex::new(self.index.suffix, self.index.sources);
     }
     fn reset(&mut self) -> Result<(), String> {
         if let Some(len) = self.base {
@@ -318,11 +426,11 @@ impl Session {
         self.base = Some(self.tokens.len());
         Ok(())
     }
-    fn source(&mut self) -> Option<usize> {
+    fn source(&mut self, last: Option<usize>) -> Option<usize> {
         if !self.copy {
             return None;
         }
-        self.index.lookup(&self.tokens)
+        self.index.lookup(&self.tokens, last)
     }
     fn generate(
         &mut self,
@@ -378,6 +486,20 @@ impl Session {
             return Err("invalid GB10_FLOOR or GB10_SIXTH cutoff".into());
         }
         let far = env::var("GB10_FAR").is_ok_and(|v| v != "0");
+        // GB10_CALIBRATED: price each row against the calibrated survival
+        // instead of the cutoffs above. The value scales the prices, 0: off.
+        // The fit holds at temperature 1 only.
+        let calibration = match env::var("GB10_CALIBRATED") {
+            Ok(s) => parse::<f32>(Some(&s))?,
+            Err(_) => 0.,
+        };
+        if !(0.0..=4.0).contains(&calibration) {
+            return Err("expected GB10_CALIBRATED from 0 to 4".into());
+        }
+        // GB10_CALIBRATED_BELOW: from this session length on the cutoffs above
+        // apply again. 0: the calibrated rule holds at every length.
+        let below = env::var("GB10_CALIBRATED_BELOW").map_or(Ok(0), |s| parse::<usize>(Some(&s)))?;
+        let priced = adaptive && calibration > 0. && temp == 1.;
         let mut rng = Random(seed);
         let start = Instant::now();
         let end = self.tokens.len();
@@ -430,7 +552,7 @@ impl Session {
             let mut stats = Vec::with_capacity(7);
             let mut offers = vec![];
             if self.width != 0 && left > 1 {
-                if let Some(i) = self.source() {
+                if let Some(i) = self.source(next_copy) {
                     let count = (self.tokens.len() - i).min(left - 1).min(if next_copy == Some(i) {
                         MAX_CHECK - 1
                     } else {
@@ -461,7 +583,19 @@ impl Session {
                         } else {
                             (0., 0.)
                         };
-                        learned(&scores, count, temp, &mut rng, &mut stats, cutoff, deep, surprise)
+                        let prices = (priced && calibrated_at(self.pos, below))
+                            .then(|| row_prices(calibration, self.pos, far));
+                        learned(
+                            &scores,
+                            count,
+                            temp,
+                            &mut rng,
+                            &mut stats,
+                            cutoff,
+                            deep,
+                            surprise,
+                            prices.as_ref(),
+                        )
                     };
                     self.draft_end = self.pos;
                     if self.copy
@@ -636,20 +770,69 @@ mod tests {
         index.freeze(&base);
         let mut seq = base.to_vec();
         seq.extend_from_slice(&base[..8]);
-        assert_eq!(index.lookup(&seq), Some(8));
+        assert_eq!(index.lookup(&seq, None), Some(8));
         seq.push(55);
         seq.extend_from_slice(&base[..8]);
-        assert_eq!(index.lookup(&seq), Some(18));
+        assert_eq!(index.lookup(&seq, None), Some(18));
         index.reset();
         seq.truncate(18);
-        assert_eq!(index.lookup(&seq), Some(8));
+        assert_eq!(index.lookup(&seq, None), Some(8));
         seq.push(77);
         index.freeze(&seq);
         seq.extend_from_slice(&base[..8]);
-        assert_eq!(index.lookup(&seq), Some(18));
+        assert_eq!(index.lookup(&seq, None), Some(18));
         let mut blank = MatchIndex::default();
-        assert_eq!(blank.lookup(&[7; 8]), None);
-        assert_eq!(blank.lookup(&[7; 9]), Some(8));
+        assert_eq!(blank.lookup(&[7; 8], None), None);
+        assert_eq!(blank.lookup(&[7; 9], None), Some(8));
+    }
+    #[test]
+    fn longest_match_beats_the_latest() {
+        // The eight-token key occurs twice; only the first occurrence
+        // shares the token before the key with the current text.
+        let key = [1, 2, 3, 4, 5, 6, 7, 8];
+        let mut base = vec![90, 41];
+        base.extend(key);
+        base.extend([10, 11, 12, 42]);
+        base.extend(key);
+        base.extend([20, 21, 22]);
+        let mut latest = MatchIndex::new(8, 1);
+        let mut longest = MatchIndex::new(8, 4);
+        latest.freeze(&base);
+        longest.freeze(&base);
+        let mut seq = base.clone();
+        seq.push(41);
+        seq.extend(key);
+        assert_eq!(latest.lookup(&seq, None), Some(22));
+        assert_eq!(longest.lookup(&seq, None), Some(10));
+        // Equal lengths: the latest, unless a copy already follows another.
+        seq[base.len()] = 77;
+        latest.reset();
+        longest.reset();
+        assert_eq!(longest.older.len(), base.len());
+        assert_eq!(longest.lookup(&seq, None), Some(22));
+        assert_eq!(longest.lookup(&seq, Some(10)), Some(10));
+        assert_eq!(latest.lookup(&seq, Some(10)), Some(22));
+        // A learned prefix completes the key; the text before it decides.
+        longest.reset();
+        seq.truncate(base.len());
+        seq.extend([41, 1, 2, 3, 4, 5]);
+        assert_eq!(longest.lookup(&seq, None), None);
+        let tail = copied(&[6, 7, 8], &mut Random(3));
+        assert_eq!(longest.extend(&seq, &tail), Some(10));
+        // Reply positions chain to the document and disappear on reset.
+        seq.extend([6, 7, 8, 30, 41]);
+        seq.extend(key);
+        let end = base.len() + 9;
+        assert_eq!(longest.lookup(&seq, None), Some(end));
+        assert_eq!(longest.older[end], 22);
+        longest.reset();
+        seq.truncate(end);
+        assert_eq!(longest.lookup(&seq, None), Some(10));
+        // A second checkpoint keeps the older document positions reachable.
+        longest.freeze(&seq);
+        seq.push(42);
+        seq.extend(key);
+        assert_eq!(longest.lookup(&seq, None), Some(22));
     }
     #[test]
     fn extension_does_not_index_speculative_tokens() {
@@ -658,13 +841,13 @@ mod tests {
         index.freeze(&history);
         history.extend([1, 2, 3, 4, 5]);
         let before = index.document.len();
-        assert_eq!(index.lookup(&history), None);
+        assert_eq!(index.lookup(&history, None), None);
         let pending = index.recent.len();
         assert_eq!(index.extend(&history, &copied(&[6, 7, 8], &mut Random(9))), Some(9));
         assert_eq!(index.extend(&history, &copied(&[6, 7, 10], &mut Random(9))), None);
         assert_eq!((index.document.len(), index.recent.len()), (before, pending));
         let mut shorter = MatchIndex { suffix: 4, ..Default::default() };
-        assert_eq!(shorter.lookup(&[0, 0, 0, 0, 1, 2, 3, 4, 10, 11, 1, 2, 3, 4]), Some(8));
+        assert_eq!(shorter.lookup(&[0, 0, 0, 0, 1, 2, 3, 4, 10, 11, 1, 2, 3, 4], None), Some(8));
     }
     #[test]
     fn learned_samples_the_reported_law() {
@@ -675,7 +858,7 @@ mod tests {
         let mut rng = Random(1024);
         let mut count = 0;
         for _ in 0..8192 {
-            let offers = learned(&scores, 1, 1., &mut rng, &mut vec![], 0., 0., false);
+            let offers = learned(&scores, 1, 1., &mut rng, &mut vec![], 0., 0., false, None);
             let a = offers[0];
             assert_eq!(a.count, 16);
             assert!((a.q[1] - 0.75).abs() < 1e-6);
@@ -683,8 +866,8 @@ mod tests {
             count += (a.token == 51) as i32;
         }
         assert!((count - 6144).abs() < 170);
-        assert!(learned(&scores, 7, 0., &mut rng, &mut vec![], 0.9, 0., false).is_empty());
-        let a = learned(&scores, 1, 0., &mut rng, &mut vec![], 0., 0., false)[0];
+        assert!(learned(&scores, 7, 0., &mut rng, &mut vec![], 0.9, 0., false, None).is_empty());
+        let a = learned(&scores, 1, 0., &mut rng, &mut vec![], 0., 0., false, None)[0];
         assert_eq!((a.q[1], a.token), (1., 51));
     }
     #[test]
@@ -699,13 +882,64 @@ mod tests {
         let mut rng = Random(6473);
         let mut rare = 0;
         for _ in 0..4096 {
-            let offers = learned(&scores, 2, 1., &mut rng, &mut vec![], 0.7, 0., true);
+            let offers = learned(&scores, 2, 1., &mut rng, &mut vec![], 0.7, 0., true, None);
             assert!(!offers.is_empty());
             let unusual = offers[0].token == 1;
             rare += usize::from(unusual);
             assert_eq!(offers.len(), if unusual { 1 } else { 2 });
         }
         assert!((900..1150).contains(&rare));
+    }
+    #[test]
+    fn priced_pruning_never_discards_the_current_draw() {
+        // A quarter of the draws at the first step take the weaker atom.
+        // They may end the chain only after the first proposal.
+        let mut scores = Scores { ids: [[0; 16]; 7], scores: [[[-100.; 16]; 16]; 7] };
+        scores.ids[0] = std::array::from_fn(|i| i as i32 + 1);
+        scores.scores[0][0][0] = 0.;
+        scores.scores[0][0][1] = 3f32.ln();
+        for row in &mut scores.scores[1] {
+            row[0] = 0.;
+        }
+        let first = calibrated(0.75, 0, None, None);
+        let after = |drawn| {
+            calibrated(0.75, 0, None, Some(drawn)) * calibrated(1., 1, Some((0.75, drawn)), None)
+        };
+        let (best, rare) = (after(0.), after(3f32.ln()));
+        assert!(rare < best);
+        let mut prices = [1.; 7];
+        prices[0] = first - 0.001;
+        prices[1] = (rare + best) / 2.;
+        let mut rng = Random(6473);
+        let mut count = 0;
+        for _ in 0..4096 {
+            let offers = learned(&scores, 2, 1., &mut rng, &mut vec![], 0., 0., true, Some(&prices));
+            let unusual = offers[0].token == 1;
+            count += usize::from(unusual);
+            assert_eq!(offers.len(), if unusual { 1 } else { 2 });
+        }
+        assert!((900..1150).contains(&count));
+        prices[0] = first + 0.001;
+        assert!(learned(&scores, 2, 1., &mut rng, &mut vec![], 0., 0., true, Some(&prices)).is_empty());
+    }
+    #[test]
+    fn row_prices_follow_the_session_length() {
+        let short = row_prices(1., 4096, true);
+        assert!(short.iter().all(|&p| p == short[0]));
+        let long = row_prices(1., 1_046_000, true);
+        assert!(long[0] < short[0] && long[DEEP_STEP] > short[DEEP_STEP]);
+        assert!(long[DEEP_STEP + 1] == long[0]);
+        assert_eq!(row_prices(1., 1_046_000, false)[DEEP_STEP], long[0]);
+        assert_eq!(row_prices(4., 1_046_000, true)[DEEP_STEP], 1.);
+    }
+    #[test]
+    fn calibrated_rule_ends_where_the_floor_binds() {
+        // The profile's limit, 280,000, is where the default cutoffs reach
+        // GB10_FLOOR: 520000 * (0.40 / 0.26 - 1).
+        assert!(calibrated_at(279_999, 280_000) && !calibrated_at(280_000, 280_000));
+        assert!(calibrated_at(0, 0) && calibrated_at(1_046_000, 0));
+        assert!(cutoff_at(0.40, 0., 279_900) > 0.26);
+        assert!(cutoff_at(0.40, 0., 280_100) < 0.26);
     }
     #[test]
     fn floor_binds_only_at_long_context() {
@@ -729,7 +963,7 @@ mod tests {
             }
         }
         let run = |threshold, deep| {
-            learned(&scores, 7, 0., &mut Random(5), &mut vec![], threshold, deep, false).len()
+            learned(&scores, 7, 0., &mut Random(5), &mut vec![], threshold, deep, false, None).len()
         };
         assert_eq!(run(0.5, 0.), 6);
         // 0.9^5 = 0.59 fails a deep cutoff of 0.6 at the fifth proposal;

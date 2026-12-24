@@ -91,6 +91,59 @@ inline void transfer(int fd, void* data, size_t n, size_t offset, bool save) {
     }
 }
 
+// Transfers that leave the page cache as it is. Moving 16 GiB through the
+// cache competes with the pool for free pages and evicts the checkpoint.
+struct Direct {
+    static constexpr size_t Page = 4096;
+    int cached, fd;
+
+    Direct(int source, bool save) : cached(source) {
+        auto name = "/proc/self/fd/" + std::to_string(source);
+        fd = open(name.c_str(), (save ? O_WRONLY : O_RDONLY) | O_CLOEXEC | O_DIRECT);
+    }
+
+    ~Direct() {
+        if (fd >= 0) close(fd);
+    }
+
+    Direct(const Direct&) = delete;
+    Direct& operator=(const Direct&) = delete;
+
+    // Take a segment from the cache if all of it is there, else read the
+    // aligned file blocks around it. The buffer needs two spare pages.
+    // Returns the segment's first byte, or null if the filesystem or the
+    // memory does not support the transfer.
+    Byte* read(Byte* block, size_t n, size_t offset) const {
+        iovec whole{block, n};
+        if (preadv2(cached, &whole, 1, offset, RWF_NOWAIT) == ssize_t(n)) return block;
+        size_t front = offset % Page, want = front + n, done = 0;
+        while (fd >= 0 && done < want) {
+            auto got = pread(fd, block + done, div_up(want, Page) * Page - done, offset - front + done);
+            if (got < 0 && errno == EINTR) continue;
+            if (got <= 0 || (size_t(got) % Page && done + got < want)) return nullptr;
+            done += got;
+        }
+        return fd >= 0 ? block + front : nullptr;
+    }
+
+    // Write the whole file blocks inside a segment directly and its two ends
+    // through the cache. The data start at the same offset within a page as
+    // in the file. Whatever the direct write leaves takes the buffered path.
+    void write(Byte* data, size_t n, size_t offset) const {
+        size_t head = std::min(n, (Page - offset % Page) % Page);
+        size_t body = (n - head) / Page * Page, done = 0;
+        while (fd >= 0 && done < body) {
+            auto put = pwrite(fd, data + head + done, body - done, offset + head + done);
+            if (put < 0 && errno == EINTR) continue;
+            if (put <= 0 || size_t(put) % Page) break;
+            done += put;
+        }
+        if (head) transfer(cached, data, head, offset, true);
+        size_t rest = head + done;
+        if (rest < n) transfer(cached, data + rest, n - rest, offset + rest, true);
+    }
+};
+
 // Accidental corruption detection for trusted, local images.
 inline uint64_t digest(const Byte* data, size_t n) {
     uint64_t h = 14695981039346656037ull;
@@ -128,8 +181,12 @@ void copy(Model& m, int pos, int fd, size_t at, bool save) {
     Byte* staged = save ? nullptr : temporary.get<Byte>(layout.bytes);
     size_t hold = std::min(Chunk, layout.bytes);
     int workers = int(std::min(size_t(8), div_up(layout.bytes, Chunk)));
+    // Two spare pages per worker for the aligned ends of a direct transfer.
+    size_t slot = div_up(hold, Direct::Page) * Direct::Page + 2 * Direct::Page;
+    std::unique_ptr<Direct> direct;
+    if (setting("GB10_IMAGE_DIRECT", 1)) direct = std::make_unique<Direct>(fd, save);
     Byte* buffer;
-    GPU(cudaMallocHost(&buffer, workers * hold));
+    GPU(cudaMallocHost(&buffer, workers * slot));
     std::unique_ptr<Byte, decltype(&cudaFreeHost)> release(buffer, cudaFreeHost);
     std::vector<uint64_t> hashes(layout.segments.size());
     std::atomic<size_t> next{0};
@@ -139,22 +196,29 @@ void copy(Model& m, int pos, int fd, size_t at, bool save) {
             cudaStream_t stream;
             GPU(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking));
             std::unique_ptr<CUstream_st, decltype(&cudaStreamDestroy)> guard(stream, cudaStreamDestroy);
-            auto block = buffer + worker * hold;
+            auto block = buffer + worker * slot;
             for (;;) {
                 size_t i = next.fetch_add(1);
                 if (i >= layout.segments.size()) break;
                 auto seg = layout.segments[i];
+                auto data = block;
                 if (save) {
-                    GPU(cudaMemcpyAsync(block, seg.dev, seg.size, cudaMemcpyDeviceToHost, stream));
+                    data = block + (start + seg.offset) % Direct::Page;
+                    GPU(cudaMemcpyAsync(data, seg.dev, seg.size, cudaMemcpyDeviceToHost, stream));
                     GPU(cudaStreamSynchronize(stream));
-                    layout.scrub(block, seg);
-                } else
-                    transfer(fd, block, seg.size, start + seg.offset, false);
-                hashes[i] = digest(block, seg.size);
-                if (save)
-                    transfer(fd, block, seg.size, start + seg.offset, true);
-                else {
-                    GPU(cudaMemcpyAsync(staged + seg.offset, block, seg.size, cudaMemcpyHostToDevice,
+                    layout.scrub(data, seg);
+                } else {
+                    data = direct ? direct->read(block, seg.size, start + seg.offset) : nullptr;
+                    if (!data) transfer(fd, data = block, seg.size, start + seg.offset, false);
+                }
+                hashes[i] = digest(data, seg.size);
+                if (save) {
+                    if (direct)
+                        direct->write(data, seg.size, start + seg.offset);
+                    else
+                        transfer(fd, data, seg.size, start + seg.offset, true);
+                } else {
+                    GPU(cudaMemcpyAsync(staged + seg.offset, data, seg.size, cudaMemcpyHostToDevice,
                                         stream));
                     GPU(cudaStreamSynchronize(stream));
                 }

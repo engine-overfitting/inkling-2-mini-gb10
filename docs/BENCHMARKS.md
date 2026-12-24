@@ -444,6 +444,228 @@ Whether a later question reads the document again depends on how each stock serv
 
 Not measured: throughput with several streams on any engine, this engine's read of the 966,000-token document with the final build, and the 5090 port at 966,000. [The baseline rows](../measurements/baselines.csv) list every run with its version, sample size and caveats, and [the read rows](../measurements/reads.csv) every document read with its pauses.
 
+### The build of 2026-12-23
+
+Four changes to the build of 2026-12-20 are on by default in the overfitting profile: [one captured graph for the drafter](OPTIMIZATIONS.md#one-captured-graph-for-the-drafter) with an eight-bit draft cache (`GB10_DRAFT_FUSE=1`, `GB10_DRAFT_KV8=1`), [fused launches](OPTIMIZATIONS.md#fewer-medium-sized-launches) in the verification graph (`GB10_FUSE=47`), [fewer resident blocks for the expert products](OPTIMIZATIONS.md#fewer-resident-blocks-for-the-expert-products) with a deeper prefetch (`GB10_UP_BLOCKS=4`, `GB10_DOWN_BLOCKS=4`, `GB10_WARM_UP=8192`) and [one read of the distant tiles for all stripes](OPTIMIZATIONS.md#one-read-for-all-stripes) (`GB10_FAR_SHARE=2`). The launcher also samples the device through the driver's management library instead of starting `nvidia-smi`. In the rest of these documents "the final build" still means the build of 2026-12-20.
+
+The default replies are no longer token-identical to those of the 2026-12-20 build, because the captured drafter's proposals differ by rounding and by the quantization of its cache. The target is unchanged: the three changes to the verifier leave its results bit for bit the same, and the [acceptance rule](DRAFT.md#what-the-verifier-guarantees) is exact for whatever the drafter proposes, so every reply still follows the distribution the target computes. As before, the computed probabilities depend slightly on how many rows a round verifies, so [greedy text follows the draft path](DRAFT.md#reproducible-greedy-text): 25 of the 73 greedy speedbench texts changed with the drafter (the table of repeated checks below).
+
+Both builds were measured on the same day in alternation (old, new, new, old at each length), with no thermal pause and a one-minute load of 1.0 to 1.3. Each run has 24 first replies: eight kinds of text, seeds 17, 29 and 43, 256 IDs, temperature 1, on the benchmark images. Each build ran under its own launcher: the 2026-12-20 build under the one that starts `nvidia-smi` once a second, this build under the one that samples through the driver's library. The launcher's part of the difference was [estimated](OPTIMIZATIONS.md#fewer-resident-blocks-for-the-expert-products) at about 0.13 ms per round.
+
+**Default settings of each build.** Means of the two runs of each build, which are token-identical to each other. Cells with two values give the 2026-12-20 build first and this build second. Times are milliseconds per round:
+
+| Length | tok/s, 2026-12-20 build | tok/s, this build | Change | Committed per round | Rows per round | Draft ms | Verify ms |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4,096 | 90.45 | **95.25** | +5.3% | 3.037 / 2.935 | 4.46 / 4.24 | 2.85 / 2.21 | 30.72 / 28.60 |
+| 245,760 | 70.65 | **76.31** | +8.0% | 3.110 / 3.196 | 5.12 / 5.32 | 2.99 / 2.28 | 41.03 / 39.59 |
+| 966,000 | 54.45 | **59.45** | +9.2% | 3.085 / 3.174 | 4.89 / 4.94 | 3.04 / 2.33 | 53.62 / 51.06 |
+| 1,046,000 | 52.00 | **57.25** | +10.1% | 3.019 / 3.100 | 4.82 / 4.78 | 3.02 / 2.33 | 55.05 / 51.82 |
+
+Do not read the change column as the size of the improvement. The replies of the two builds differ, so the committed tokens and rows per round differ by chance: −3.4% committed tokens at 4,096 and +2.7 to +2.9% at the three long lengths. With 24 replies that alone moves a rate by several percent either way. The times per round in this table are not on equal rows either. The rates of the 2026-12-20 build are within 0.2% of the published ones above, so the machine was in the state of those runs.
+
+**The same replies in both builds.** With the separate draft kernels (`GB10_DRAFT_FUSE=0 GB10_DRAFT_KV8=0`) this build gives the token IDs of the 2026-12-20 build in all 24 replies at each length tested. Rounds, rows and committed tokens are then equal, and what remains is the time of the same work, including the launcher's part. One run per length for this build:
+
+| Length | ID digest, both builds | Verify ms, 2026-12-20 build | Verify ms, this build | Difference | tok/s, 2026-12-20 build | tok/s, this build, separate draft kernels |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 4,096 | `70e988c172` | 30.72 | 29.23 | −1.49 ms (−4.9%) | 90.45 | 94.62 (+4.6%) |
+| 245,760 | `e901c0adbb` | 41.03 | 39.02 | −2.00 ms (−4.9%) | 70.65 | 74.03 (+4.8%) |
+| 1,046,000 | `d790712fcb` | 55.05 | 52.18 | −2.87 ms (−5.2%) | 52.00 | 54.70 (+5.2%) |
+
+The captured drafter takes a further 0.64, 0.70 and 0.69 ms per round off the draft. On equal replies a round of 33.57, 44.02 and 58.07 ms with the 2026-12-20 build would therefore take about 31.44, 41.31 and 54.51 ms, which is **6.8%, 6.6% and 6.5% more tokens per second**. That is the expected gain, computed and not run. The +5.3 to +10.1% of the first table are single samples around it. There was no such run at 966,000.
+
+**Against the byte roof.** Traced runs of both builds with the [ledger's recipe](ARCHITECTURE.md#what-one-verified-round-cost): chat, code, extraction and quotation, seed 17, 160 IDs, temperature 1. The roof divides the committed tokens by the time to read the round's bytes at 231 GB/s. It belongs to its own sample, so the share compares it with the rate of the same traced replies:
+
+| Length | Build | Rounds | Rows | Committed | GB / round | Read ms | Verify ms | Draft ms | Traced tok/s | Roof tok/s | Share of roof |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4,096 | 2026-12-20 | 198 | 4.64 | 3.212 | 5.99 | 25.93 | 31.58 | 2.92 | 93.04 | 123.9 | 75.1% |
+| 4,096 | 2026-12-23 | 201 | 4.34 | 3.164 | 5.85 | 25.33 | 29.28 | 2.27 | 100.25 | 124.9 | 80.3% |
+| 245,760 | 2026-12-20 | 209 | 4.77 | 3.043 | 7.39 | 32.00 | 40.08 | 3.03 | 70.55 | 95.1 | 74.2% |
+| 245,760 | 2026-12-23 | 210 | 5.09 | 3.029 | 7.55 | 32.68 | 38.94 | 2.30 | 73.38 | 92.7 | 79.2% |
+| 966,000 | 2026-12-20 | 219 | 4.63 | 2.904 | 9.64 | 41.74 | 52.22 | 2.99 | 52.57 | 69.6 | 75.5% |
+| 966,000 | 2026-12-23 | 221 | 4.66 | 2.878 | 9.69 | 41.95 | 50.29 | 2.29 | 54.70 | 68.6 | 79.7% |
+| 1,046,000 | 2026-12-20 | 222 | 4.42 | 2.865 | 9.79 | 42.40 | 53.27 | 3.09 | 50.81 | 67.6 | 75.2% |
+| 1,046,000 | 2026-12-23 | 223 | 4.39 | 2.852 | 9.76 | 42.27 | 49.99 | 2.36 | 54.46 | 67.5 | 80.7% |
+
+No traced run had a thermal pause; the one-minute load was 1.0 to 2.4. The 2026-12-20 rows reproduce the rounds, bytes and roofs of the ledger published for that build. The storage format did not change, so the roof moves only with the rows and committed tokens of the sample. Verification now takes 3.95, 6.26, 8.34 and 7.72 ms per round more than the modeled read, against 5.65, 8.08, 10.48 and 10.87 with the 2026-12-20 build on the same day, and the draft takes 2.3 ms instead of 3.0. The engine runs at 79 to 81% of its byte roof instead of 74 to 76%.
+
+**Do the changes interfere?** Eight first replies at 4,096 (seed 17), two runs per arm in the order a b c d d c b a:
+
+| Arm | Draft kernels | `GB10_FUSE` | Draft ms | Verify ms | ID digest |
+| --- | --- | ---: | ---: | ---: | --- |
+| a, the defaults | captured | 47 | 2.201, 2.218 | 29.015, 29.178 | `4732909ee7` |
+| b | captured | 0 | 2.215, 2.203 | 29.895, 29.911 | `4732909ee7` |
+| c | separate | 47 | 2.862, 2.858 | 29.515, 29.612 | `8494b95bf4` |
+| d | separate | 0 | 2.887, 2.848 | 30.303, 30.335 | `8494b95bf4` |
+
+The fused launches take 0.81 ms off verification with the captured drafter and 0.76 ms with the separate kernels, on identical replies each time. A verifier probe with `tools/duel.py` (4,096-token prefix, widths 2, 3, 4, 5 and 8, twelve rounds, four repetitions, equal digests in every arm) took 31.13 ms with the defaults, 0.78 ms more without the fused launches, 0.73 more without the block caps and their prefetch, and 1.45 more without both, so these two gains add up. The runs and the probe used an executable built before the diagnostic arms of the tier census were added; the replies of arms a and c equal those of the final executable for the same questions and seed.
+
+**Checks of this build:**
+
+| Check | Result |
+| --- | --- |
+| `cargo test --release --locked` | 12 passed, 0 failed, 2 ignored; the two ignored ones need the device and passed with `--ignored` |
+| `tests/test_chat.py`, `test_window.py`, `profiles.py`, `settings.py`, `summary.py` and `tools/results.py` | pass |
+| `scripts/check --device`, with the three kernel tests | pass |
+| `scripts/check --profile` for overfitting, q5, fp8 and bf16 | pass: 11 live tests each, the greedy screen or guard with 0 mismatches in 672 positions each, and `tests/far.py` for overfitting |
+| `scripts/check --sanitizers` | exit status 0 (Compute Sanitizer 2025.3.1.0): memcheck and synccheck 0 errors on transport, attention and sampling, racecheck 0 hazards and initcheck 0 errors on attention |
+
+The three sanitized tests contain neither the far-view kernels nor the drafter's, so those remain unchecked by the sanitizer.
+
+**The checks of the 2026-12-20 build, repeated.** The same images, questions, scripts and scorers as in [the table of that build](#the-build-of-2026-12-20), on a machine with a one-minute load of 0.6 to 1.8. Runs marked "separate draft kernels" set `GB10_DRAFT_FUSE=0 GB10_DRAFT_KV8=0`; the others use the defaults:
+
+| Check | Result | Records |
+| --- | --- | --- |
+| [Missing numbers](QUALITY.md#missing-numbers-in-long-logs), 400 direct questions on the 245,760 benchmark image, separate draft kernels | 286/400, and all 400 replies token-identical to the 2026-12-20 build's (`val-final-lookup-245760`) | `val-next-exact-lookup-245760` |
+| The same on the 1,046,000 benchmark image | 215/400, and all 400 replies token-identical to the 2026-12-20 build's (`val-final-lookup-1046000`); mean question time 469 ms with 68 launcher pauses, against 446 ms with 41 in that record | `val-next-exact-lookup-1046000` |
+| Both tests with the defaults | 286/400 and 215/400: no verdict differs from the 2026-12-20 build's, and 387 and 389 of the 400 replies are token-identical; mean question time 255 ms without a pause and 490 ms with 82 launcher pauses | `val-next-lookup-245760`, `val-next-lookup-1046000` |
+| The 1,046,000 test four more times in a row: the 2026-12-20 build, this build with the separate draft kernels twice, the 2026-12-20 build; every job waits for 60 °C and is paused at 76 °C | 215/400 in each, all 1,600 replies token-identical. In run order 15, 60, 74 and 84 launcher pauses, 183, 202, 209 and 211 s under the lock, mean question time 419, 466, 481 and 488 ms, median 347, 342, 344 and 353 ms. The first job found the machine after six idle minutes. The pauses follow the machine warming up and not the build. On the 222 questions that no run was paused in, this build took 2.2% less time | `val-next-heat-old1-lookup-1046000`, `val-next-heat-new1-lookup-1046000`, `val-next-heat-new2-lookup-1046000`, `val-next-heat-old2-lookup-1046000` |
+| Speedbench, 73 prompts at T=0, one service, separate draft kernels | 73/73 texts identical to `val-final-speedbench`, output digest `8f1dca85…53f7d`; guard 30/30, no failed request; geometric mean 101.64 tok/s against 96.74 in that record, pooled 99.53 against 94.69; median 2.684 tokens per step in both, 28.05 against 29.46 ms per step | `val-next-exact-speedbench` |
+| Speedbench with the defaults | 48/73 texts identical to `val-final-speedbench`, as expected when [the draft path changes](DRAFT.md#reproducible-greedy-text); guard 30/30, none truncated, no failed request; geometric mean 103.20 tok/s, pooled 101.02; median 2.684 tokens and 27.59 ms per step, median first token 25.0 ms | `val-next-speedbench` |
+| Reading a 245,760-token document into a new session, capacity 262,144 | 86.469 s (2,842.2 tok/s) with 8 launcher pauses and a peak of 81 °C, image written in 2.289 s; the image is byte-identical to the one the 2026-12-20 build wrote the same way (SHA-256 `1b3d68e8…54e84`, 4,151,048,264 bytes) | `val-next-fill-245760` |
+| A read with flushes at 4,096, 32,768, 131,072, 196,608 and 245,760, capacity 262,144, `GB10_BRIDGE=1` | all five images byte-identical to the benchmark images | `val-next-ckfill-245760` |
+| [Codes at eight depths](QUALITY.md#random-codes-at-eight-depths), the 32 records and offsets of the published run | 32/32 exact, none truncated; median output IDs 110.0, 110.0, 109.5 and 111.0 at 32,768, 131,072, 245,760 and 1,046,000 | `val-next-needles` |
+| Replies allowed to run to 2,048 IDs after 4,096 document tokens (eight kinds, seed 17, T=1) | balanced 105.9 tok/s against 101.8 for the 2026-12-20 build, pooled 109.71 against 104.35; verification 31.40 against 33.02 ms per round, draft 2.06 against 2.69 ms, committed per round 3.670 against 3.727; 5 of 8 replies ended on their own against 4; no reply ended in an error and no thermal pause. The replies are not those of the 2026-12-20 build | `val-next-natural-4096` |
+| The same after 1,046,000 document tokens | balanced 56.6 tok/s against 54.5, pooled 57.02 against 54.80, with 19 launcher pauses against none; verification 56.13 against 56.43 ms per round, draft 2.16 against 2.85 ms, committed per round 3.324 against 3.249; 2 of 8 replies ended on their own against 3; no reply ended in an error | `val-next-natural-1046000` |
+| [InkQC](QUALITY.md#fixed-inkqc-questions) seed 1, 65,536 slots, temperature 0.6 | 288/295 (GSM8K 197/200, qeval 71/75, long context 20/20), 3 length finishes, no failed request, on the item digest `341bde518a20fe6c…` of `val-final-inkqc-seed1`, which scored 285/295: 284 items right in both runs, 1 only there, 4 only here, 6 wrong in both. The answers are sampled, and 208 of the 295 differ from that run's; client 1,186.4 s, lock held 1,192 s, 28 launcher pauses at 79 to 82 °C | `val-next-inkqc-seed1` |
+
+So the changes to the verifier and to the reader of distant tiles are exact on these paths as well: with the separate draft kernels 800 lookup replies on the two long images and 73 greedy texts equal those of the 2026-12-20 build, and both document reads reproduce its images. With the captured drafter the lookup verdicts did not move, and the three more InkQC items are within what one sampled seed gives. The speedbench rates of the 2026-12-20 build come from its record of that day, not from an alternation, so read the 5.1% between the two geometric means on identical texts with that in mind. The same holds for the replies run to their end, which are eight sampled replies per length. The long runs of this evening were paused more often than those of 2026-12-20 because the machine had been running for longer: in the alternation above the 2026-12-20 build was paused 15 times on a rested machine and 84 times after three such jobs.
+
+The read of 245,760 tokens was the first job the new launcher had to pause. It sampled every 0.45 s through the driver's library, stopped the job eight times at 80 or 81 °C and continued it at 64 to 72 °C, and the image came out byte-identical. The long jobs after it were paused 19 to 82 times each and ended normally. The 2026-12-20 build's read of the same document was not paused (83.518 s, peak 78 °C); this one started as soon as the read with flushes had ended.
+
+Not run on this build: InkQC seeds 2 and 3, a read of 1,046,000 tokens, the lookup test on the one-pass images, the tier census on the regrouped view, and the speeds of q5 and fp8 beyond [the q5 runs of the block caps](OPTIMIZATIONS.md#fewer-resident-blocks-for-the-expert-products). The changes act only on verification steps of at most 16 rows and on the drafter; prompts are read by the path of the 2026-12-20 build.
+
+[Every reply run](../measurements/merged-runs.csv) is listed with its ID digest and the machine's load, and [every ledger row](../measurements/merged-ledger.csv) with its record.
+
+### The build of 2026-12-24
+
+These changes to the build of 2026-12-23 are on by default in the overfitting profile:
+
+* [requests for the next weights while the small kernels run](OPTIMIZATIONS.md#requesting-the-next-weights-while-the-small-kernels-run) (`GB10_HERALD=7`);
+* [an order of the parts](OPTIMIZATIONS.md#the-order-of-the-parts-and-smaller-blocks) in the distant read (`GB10_FAR_ORDER=1`);
+* [one read of the drafter's key and value weights](OPTIMIZATIONS.md#where-a-draft-step-spends-its-time) (`GB10_DRAFT_SHARE=1`);
+* [the calibrated stopping rule](OPTIMIZATIONS.md#the-stopping-rule-with-the-captured-drafter) in sessions shorter than 280,000 tokens, at temperature 1 (`GB10_CALIBRATED=1`, `GB10_CALIBRATED_BELOW=280000`);
+* [prompt chunks through shared memory](OPTIMIZATIONS.md#prompt-chunks-through-shared-memory) (`GB10_FILL_WINDOW=1`, `GB10_PROMPT_PIECES=32`);
+* [images past the page cache](SESSION.md#images-past-the-page-cache) (`GB10_IMAGE_DIRECT=1`, in every profile).
+
+The [shorter waits in the small launches](OPTIMIZATIONS.md#shorter-waits-in-the-small-launches) (`GB10_FUSE=1007`) are on in `q5`, `fp8` and `bf16` only. Overfitting keeps `GB10_FUSE=47`, because [beside the grid](OPTIMIZATIONS.md#the-grid-and-the-shorter-waits-together) they gain nothing. The smaller blocks of the distant read (`GB10_FAR_SHARE=3`) are built and bitwise the same, but the profile keeps 2, because [beside the grid](OPTIMIZATIONS.md#the-grid-and-the-far-read-together) they lose its gain at 1,046,000.
+
+Both builds were measured on the same day, 24 first replies per run: eight kinds of text, seeds 17, 29 and 43, 256 IDs, temperature 1, on the benchmark images. The order at 4,096 and at 245,760 was old, new, exact, exact, new, old. "Exact" is this build with `GB10_CALIBRATED=0` and every other default, which proposes the same chains as the 2026-12-23 build. At 966,000 and 1,046,000 it was old, new, new, old. No run had a thermal pause, and the one-minute load was 1.0 to 1.4 but for 1.9 before the first run at 1,046,000 ([every run](../measurements/dec24-runs.csv)). The tables show the final defaults. The runs at 4,096 were made before `GB10_FAR_SHARE` went back from 3 to 2, but no distant tile exists at that length, so the setting has no effect there. At 966,000 and 1,046,000 the stopping rule is off, so this build's default is its exact setting and there is no third arm.
+
+**The same replies in both builds.** With the stopping rule off this build gives the token IDs of the 2026-12-23 build in all 24 replies at each of the four lengths. Rounds, rows and committed tokens are equal, and what differs is the time of the same work. Means of two runs each:
+
+| Length | ID digest, both builds | Verify ms, 2026-12-23 build | Verify ms, exact | Difference | Draft ms | tok/s, 2026-12-23 build | tok/s, exact |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4,096 | `c06ed19746` | 28.59 | 28.10 | −0.49 ms (−1.7%) | 2.22 / 2.17 | 95.28 | **96.94** (+1.7%) |
+| 245,760 | `b5971075e5` | 39.61 | 39.07 | −0.54 ms (−1.4%) | 2.29 / 2.24 | 76.28 | **77.35** (+1.4%) |
+| 966,000 | `fc97b60f63` | 50.99 | 50.30 | −0.69 ms (−1.4%) | 2.33 / 2.28 | 59.52 | **60.37** (+1.4%) |
+| 1,046,000 | `48745dc5e5` | 51.80 | 51.08 | −0.72 ms (−1.4%) | 2.31 / 2.28 | 57.29 | **58.10** (+1.4%) |
+
+This is the part of the change that the runs resolve: the same replies come 1.7% faster at 4,096 and 1.4% faster at each of the three longer lengths. At 245,760 it is close to what [the prefetch grid gave alone](OPTIMIZATIONS.md#requesting-the-next-weights-while-the-small-kernels-run), 0.48 ms.
+
+**Default settings of each build.** Means of the two runs, which are token-identical to each other. Cells with two values give the 2026-12-23 build first:
+
+| Length | tok/s, 2026-12-23 build | tok/s, this build | Change | Committed per round | Rows per round | Draft ms | Verify ms |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4,096 | 95.28 | **97.36** | +2.2% | 2.935 / 2.894 | 4.24 / 4.03 | 2.22 / 2.17 | 28.59 / 27.55 |
+| 245,760 | 76.28 | 76.62 | +0.5% | 3.196 / 2.828 | 5.32 / 4.06 | 2.29 / 2.21 | 39.61 / 34.70 |
+| 966,000 | 59.52 | **60.37** | +1.4% | 3.174 / 3.174 | 4.94 / 4.94 | 2.33 / 2.28 | 50.99 / 50.30 |
+| 1,046,000 | 57.29 | **58.10** | +1.4% | 3.100 / 3.100 | 4.78 / 4.78 | 2.31 / 2.28 | 51.80 / 51.08 |
+
+At 966,000 and 1,046,000 the replies are the same in both builds. At the two shorter lengths the stopping rule is on and the replies differ, so there the change column is one sample and not the size of the improvement. Against the exact runs of this build, paired by task and seed, the rule gave +0.4% (95% interval −3.2 to +4.2) at 4,096 and −0.9% (−5.1 to +3.2) at 245,760. Twenty-four replies cannot resolve an effect of a few percent.
+
+**At 1,046,000 the defaults as first built gained nothing.** Two runs each in the order old, new, new, old, with `GB10_FAR_SHARE=3` in this build, gave the same replies (`48745dc5e5`), 57.28 against 57.31 tok/s and 51.806 against 51.811 ms of verification. The mean power rose from 48.8 and 49.2 to 50.7 and 50.4 W and the highest temperature from 74 and 75 to 76 and 76 °C. [Separating the changes](OPTIMIZATIONS.md#the-grid-and-the-far-read-together) showed the conflict, and the profile went back to `GB10_FAR_SHARE=2`. With that value the same comparison gives the rows above: 0.72 ms less verification per round for the same replies.
+
+**At 245,760 the defaults as first built gained less.** Six runs in the same order with `GB10_FAR_SHARE=3` gave the same two sets of replies. Verification took 39.58 ms in the 2026-12-23 build and 39.16 in the exact runs, 0.42 ms less, at 76.34 and 77.19 tok/s. The default ran at 76.24 tok/s, and the stopping rule gave −1.2% (−5.5 to +3.0) on those pairs. The two sets were not alternated with each other, so the difference between 0.42 and 0.54 ms is not a measured effect of the setting.
+
+**The gain at the two longest lengths costs power.** This build is 1.4% faster there and draws about 4% more. At 1,046,000 it drew 51.0 and 51.5 W on average against 48.7 and 49.7, and the same replies took 2.8% more energy. At 966,000 it drew 50.4 and 50.5 W against 48.4 and 48.8, for 3.3% more energy.
+
+**The stopping rule with more replies.** The rule was therefore measured again on this build at 245,760, with the eight kinds and the fresh seeds 201 to 212, in four runs of 48 replies in the order on, off, off, on. Both arms, and the 24 benchmark pairs added in the second row, had `GB10_FAR_SHARE=3`. The setting does not change a reply and was the same on both sides, so the paired comparison stands. The runs alternated with those of another length on the same machine, and the one-minute load was 1.0 to 1.1 but for 1.9 before the first:
+
+| Sample at 245,760 | Pairs | Off tok/s | On tok/s | Change (95% interval) | Committed per round | Rows per round | Verify ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| this build, fresh seeds | 96 | 74.58 | 76.04 | +1.96% (−0.7 to +4.7) | 3.073 → 2.814 | 5.24 → 4.03 | 38.97 → 34.79 |
+| this build, with the 24 benchmark pairs | 120 | 75.08 | 76.08 | +1.3% (−0.9 to +3.7) | 3.097 → 2.817 | 5.26 → 4.04 | 39.00 → 34.81 |
+| [2026-12-23 build, seeds from 101](OPTIMIZATIONS.md#the-stopping-rule-with-the-captured-drafter) | 192 | 72.23 | 75.10 | +3.98% (+2.4 to +5.5) | 2.950 → 2.791 | 5.02 → 3.96 | 38.52 → 34.86 |
+
+On this build alone the gain is positive and not resolved. The 192 pairs on the previous build did resolve one, and the intervals overlap. The rule stays on.
+
+**Power and temperature** in the same runs, from the launcher's samples while the GPU is busy. Each cell has the two runs in the order they ran:
+
+| Length | Runs | Mean W | 95th percentile W | Energy, J | Highest °C |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 4,096 | 2026-12-23 build | 36.0, 36.6 | 36.6, 37.0 | 2,385, 2,384 | 63, 65 |
+| 4,096 | exact | 36.7, 37.0 | 37.5, 37.6 | 2,431, 2,412 | 66, 65 |
+| 4,096 | this build | 36.6, 37.1 | 37.3, 37.7 | 2,382, 2,388 | 64, 65 |
+| 245,760 | 2026-12-23 build | 43.2, 43.1 | 45.0, 44.7 | 3,592, 3,589 | 71, 70 |
+| 245,760 | exact | 43.5, 43.5 | 45.1, 45.3 | 3,619, 3,577 | 71, 70 |
+| 245,760 | this build | 42.5, 42.6 | 44.5, 44.5 | 3,579, 3,541 | 69, 71 |
+| 966,000 | 2026-12-23 build | 48.4, 48.8 | 52.5, 53.3 | 5,237, 5,236 | 75, 74 |
+| 966,000 | this build | 50.4, 50.5 | 53.7, 53.8 | 5,403, 5,416 | 75, 75 |
+| 1,046,000 | 2026-12-23 build | 48.7, 49.7 | 52.7, 53.5 | 5,467, 5,524 | 75, 75 |
+| 1,046,000 | this build | 51.0, 51.5 | 54.3, 54.9 | 5,622, 5,677 | 75, 76 |
+
+At 4,096 and 245,760 the exact runs drew, for the same replies, about 0.6 and 0.4 W more on average than the 2026-12-23 build. Their energy was 1.6% higher at 4,096 and equal within the spread of the runs at 245,760. The highest temperatures were 63 to 66 °C at 4,096 and 69 to 71 °C at 245,760 over all runs, 74 to 75 °C at 966,000 and 75 to 76 °C at 1,046,000.
+
+**Checks of this build:**
+
+| Check | Result |
+| --- | --- |
+| `cargo test --release --locked` | 13 passed, 0 failed, 2 ignored; the two ignored ones need the device and passed with `scripts/check --device` |
+| `tests/test_chat.py`, `test_window.py`, `profiles.py`, `settings.py`, `summary.py` and `tools/results.py` | pass |
+| `scripts/check --device` | pass: kernel tests of sampling, transport, attention and the far view, which is bitwise equal for 1, 5, 6, 8, 11 and 16 rows, the two device tests and the 11 live tests |
+| `scripts/check --profile` for overfitting, q5, fp8 and bf16 | pass; overfitting passed again after its default went back to `GB10_FAR_SHARE=2` (the 8 profile tests, the 11 live tests and the far-view test) |
+| `scripts/check --sanitizers` | exit status 0 (Compute Sanitizer 2025.3.1.0, 20 min 52 s): memcheck and synccheck 0 errors and no leak on transport, attention, sampling and the drafter; racecheck 0 hazards on attention and on eleven draft kernels; initcheck 0 errors on attention and the drafter |
+
+Two parts that the sanitizer did not reach in the build of 2026-12-23 are now under it:
+
+* **The far view.** The attention test runs the kernels that read distant tiles at 1, 5, 6, 8, 11 and 16 rows, with each value of `GB10_FAR_SHARE` from 0 to 3 and, for 2 and 3, also with `GB10_FAR_ORDER`. All results were bitwise equal under each of the four tools.
+* **The drafter.** `tests/drafter.cu` runs the separate, fused and eight-bit draft paths on random weights. Racecheck covers only the draft kernels named in `scripts/check`, with one proposal per path.
+
+The attention test also runs the shared-memory kernels of a prompt chunk (`GB10_FILL_WINDOW` and `GB10_FILL_RING`), on chunks of 257 rows. None of the four tests contains the prefetch grid (`GB10_HERALD`) or the expert products, which include the prompt pieces (`GB10_PROMPT_PIECES`). Those remain unchecked by the sanitizer.
+
+**The checks of the 2026-12-23 build, repeated.** The same images, questions, scripts and scorers as in [the table of that build](#the-build-of-2026-12-23). The 1,046,000 lookups, speedbench, the codes, InkQC seed 1 and the replies run to their end had the final defaults. The other checks ran before `GB10_FAR_SHARE` went back from 3 to 2; both values [give the same bits](OPTIMIZATIONS.md#the-order-of-the-parts-and-smaller-blocks):
+
+| Check | Result | Records |
+| --- | --- | --- |
+| [Missing numbers](QUALITY.md#missing-numbers-in-long-logs), 400 direct questions on the 245,760 benchmark image | 286/400, and all 400 replies token-identical to the 2026-12-23 build's (`val-next-lookup-245760`); mean question time 254 ms, no thermal pause | `val-dec24-lookup-245760` |
+| The same on the 1,046,000 benchmark image | 215/400, and all 400 replies token-identical to the 2026-12-23 build's (`val-next-lookup-1046000`); mean question time 487 ms with 74 launcher pauses, against 490 ms with 82 in that record | `val-dec24-lookup-1046000` |
+| Reading a 245,760-token document into a new session in one pass | the image is byte-identical to the one the 2026-12-20 build wrote the same way (SHA-256 `1b3d68e8…54e84`, 4,151,048,264 bytes). 98.3 s (2,501 tok/s) with 32 launcher pauses, peak 84 °C, mean 68.9 W, 95th percentile 81.6 W, on a machine warm from the jobs before. The 2026-12-23 build's record is 86.5 s with 8 pauses, and two reads by that build on this day took 105.0 and 110.6 s with 44 and 52 ([reads](../measurements/prefill-reads.csv)); none of these alternated with this run, so it says nothing about speed | `val-dec24-fill-245760` |
+| A read with flushes at 4,096, 32,768, 131,072, 196,608 and 245,760 against the benchmark images | all five images byte-identical to the benchmark images; 34 launcher pauses | `val-dec24-ckfill-245760` |
+| Speedbench, 73 prompts at T=0, one service | 73/73 texts identical to the 2026-12-23 build's (`val-next-speedbench`), output digest `715f7018…b1a961`; guard 30/30, no failed request, no thermal pause; geometric mean 104.99 tok/s against 103.20 in that record, pooled 102.80 against 101.02, median 100.87 against 99.06; median 2.684 tokens per step in both, 27.14 against 27.59 ms per step, median first token 24.8 against 25.0 ms. The two runs are a day apart and not an alternation, so the difference is not a measured gain | `val-dec24-speedbench` |
+| [Codes at eight depths](QUALITY.md#random-codes-at-eight-depths) | 32/32 exact, none truncated: eight each at 32,768, 131,072, 245,760 and 1,046,000 | `val-dec24-needles` |
+| Replies allowed to run to 2,048 IDs after 4,096 document tokens (eight kinds, seed 17, T=1) | balanced 106.8 tok/s, pooled 109.18; by kind chat 87.1, prose 80.3, code 99.0, summarize 109.3, reasoning 133.3, quote 148.5, extract 110.6, edit 118.1; verification 30.06 ms and draft 1.99 ms per round, 3.500 committed per round; median first token 95 ms; 4 of 8 replies ended on their own; no reply ended in an error and no thermal pause. The 2026-12-23 build's record is balanced 105.9, pooled 109.71, 31.40 and 2.06 ms, 3.670 committed and 5 of 8. The two runs are a day apart and, with the stopping rule on, these are other replies, so the difference is not a measured gain | `val-dec24-natural-4096` |
+| [InkQC](QUALITY.md#fixed-inkqc-questions) seed 1, 65,536 slots, temperature 0.6 | 288/295 (GSM8K 197/200, qeval 71/75, long context 20/20), 3 length finishes, no failed request, item digest `341bde518a20fe6c…`. All 295 answers are identical to the 2026-12-23 build's run of this seed (`val-next-inkqc-seed1`), so the comparison with the 2026-12-20 build's 285/295 is that build's too: 284 items right in both, 1 only there, 4 only here, 6 wrong in both. Client 1,143.2 s against 1,186.4 s in the record of 2026-12-23, a day apart and not an alternation; lock held 1,150 s; no pause, highest temperature 77 °C | `val-dec24-inkqc-seed1` |
+| InkQC seed 2, the same slots and temperature, where the stopping rule does not act | 288/295 (GSM8K 196/200, qeval 72/75, long context 20/20), 3 length finishes, no failed request. The 2026-12-23 build, run on the same day with the same seed, scored the same, and all 295 answers are identical. Client 1,180 s against 1,209 s; 34 against 28 pauses, counted from the device log at 79 °C. The 2026-12-20 build scored 286/295 with this seed | `val-dec24-inkqc-seed2`, `val-dec24-base-inkqc-seed2` |
+
+**Against the byte roof.** Traced runs of both builds on the same day, with the final defaults and the recipe of [the table for the 2026-12-23 build](#the-build-of-2026-12-23): chat, code, extraction and quotation, seed 17, 160 IDs, temperature 1 ([every row](../measurements/merged-ledger.csv)):
+
+| Length | Build | Rounds | Rows | Committed | GB / round | Read ms | Verify ms | Draft ms | Traced tok/s | Roof tok/s | Share of roof |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4,096 | 2026-12-23 | 201 | 4.34 | 3.164 | 5.85 | 25.33 | 29.28 | 2.26 | 100.23 | 124.9 | 80.2% |
+| 4,096 | 2026-12-24 | 212 | 3.97 | 3.000 | 5.61 | 24.26 | 27.62 | 2.18 | 100.61 | 123.6 | 81.4% |
+| 245,760 | 2026-12-23 | 210 | 5.09 | 3.029 | 7.55 | 32.68 | 38.86 | 2.31 | 73.51 | 92.7 | 79.3% |
+| 245,760 | 2026-12-24 | 244 | 4.00 | 2.607 | 6.88 | 29.78 | 34.67 | 2.23 | 70.60 | 87.5 | 80.7% |
+| 1,046,000 | 2026-12-23 | 223 | 4.39 | 2.852 | 9.76 | 42.27 | 50.03 | 2.36 | 54.41 | 67.5 | 80.6% |
+| 1,046,000 | 2026-12-24 | 223 | 4.39 | 2.852 | 9.76 | 42.27 | 49.27 | 2.30 | 55.27 | 67.5 | 81.9% |
+
+No traced run had a thermal pause; the one-minute load was 0.9 to 1.0, and 2.1 after one run. The rows of the 2026-12-23 build repeat its rounds, bytes and roofs exactly and its shares within 0.1 points.
+
+* **At 1,046,000** the stopping rule is off. All four replies are the same in both builds, and so are the bytes and the roof. Only the time differs: verification takes 7.00 ms per round more than the modeled read instead of 7.76.
+* **At 4,096 and 245,760** the rule is on. This build verifies fewer rows per round, so its bytes and its roof differ from those of the 2026-12-23 build. Verification takes 3.35 ms more than the modeled read instead of 3.95, and 4.89 instead of 6.18; part of that comes from the fewer rows. The shares can be compared, the traced rates cannot: they come from four different replies, which at 245,760 committed 2.607 tokens per round against 3.029.
+
+This build runs at 81 to 82% of its byte roof, where the 2026-12-23 build ran at 79 to 81% on the same day.
+
+**The other profiles at 4,096.** One run of 24 first replies each, with the profile's own defaults. The 2026-12-23 build was not run beside them, so no gain is claimed. No run had a thermal pause, and the one-minute load was 0.9 to 1.0:
+
+| Profile | tok/s | Rounds | Committed per round | Rows per round | Draft ms | Verify ms | Median first token | ID digest | Record |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| q5 | 102.10 | 1,965 | 3.115 | 4.46 | 2.22 | 28.29 | 93.6 ms | `ba0bb2f0ee` | `val-dec24-profile-q5-4096` |
+| fp8 | 77.23 | 1,977 | 3.096 | 4.45 | 2.71 | 37.38 | 94.7 ms | `65acb8a2e3` | `val-dec24-profile-fp8-4096` |
+
+The speed of bf16 was not measured. The benchmark image holds FP8 keys and values, which that profile does not mount, and no bf16 image was prepared.
+
+Not run on this build: the speed of bf16, a one-pass read of 1,046,000 tokens and the lookup test on the one-pass images, replies run to their end after 1,046,000 tokens, InkQC seed 3, and a traced run at 966,000.
+
 ### Waiting for an entire answer
 
 We repeated the chat question with a budget of 2,304 IDs. The user is moving to a new city for a first job and asks for a month-long plan to make friends. This is a single chat request after the document, with low effort, T=1 and the same three seeds. At each length the worker loaded an image into a new process. The clock starts when sending the question after the restore. The first trial includes any remaining graph warmup.

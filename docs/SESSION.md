@@ -81,7 +81,29 @@ We [reopened the five overfitting images](../measurements/restores.csv) for the 
 | 245,760 | 3.866 | 4.98 s | 1.87 s |
 | 1,046,000 | 16.080 | 5.84 s | 9.09 s |
 
-The largest image occupied 17,265,381,384 bytes. The large input had already been processed in an earlier run. Reopening it avoids [1,189 seconds of fresh input work](BENCHMARKS.md#getting-there) in that configuration. Keeping the session open also avoids loading the worker and image again. File-cache pressure and the state of shared memory can change these times.
+The largest image occupied 17,265,381,384 bytes. The large input had already been processed in an earlier run. Reopening it avoids [1,189 seconds of fresh input work](BENCHMARKS.md#getting-there) in that configuration. Keeping the session open also avoids loading the worker and image again. File-cache pressure and the state of shared memory can change these times. These rows predate the next change, which shortens the mount of the largest image.
+
+### Images past the page cache
+
+Since the build of 2026-12-24 `mount` and `save` bypass the page cache (`O_DIRECT`; `GB10_IMAGE_DIRECT=0` restores the buffered path). `mount` takes the parts of the file that are already cached from the cache and reads the rest directly. `save` writes whole file blocks directly and the two ends of a segment through the cache. A filesystem without direct transfers falls back to the buffered path. The bytes are the same.
+
+Seconds for `mount` on a running worker, and for `save` including the sync ([every observation](../measurements/image-io.csv)):
+
+| Operation | Image | Buffered | Direct |
+| --- | --- | ---: | ---: |
+| Mount, from disk | 1,046,000 tokens, 16.080 GiB | 6.76 to 7.48 (seven mounts) | 3.95, 4.05, 4.38 |
+| Mount, from disk | 245,760 tokens, 3.866 GiB | 1.72 to 1.82 (six) | 1.14, 1.14 |
+| Mount, file fully cached | 1,046,000 | 1.99 | 1.99, 3.24 |
+| Mount, file fully cached | 245,760 | 0.50 to 0.52 | 0.49 to 0.52 |
+| Save | 1,046,000 | 7.13, 7.20 | 3.34, 3.40 |
+| Save | 245,760 | 2.24, 2.26 | 0.97, 0.93 |
+| Save | 4,096 tokens, 0.178 GiB | 0.15, 0.15 | 0.29, 0.17 |
+
+The 3.24 s is the first mount of a new worker, the 1.99 s a repeated one. A first version that always read directly mounted the largest image from disk in 3.93 to 4.36 s, but a cached image of 245,760 tokens in 1.02 s instead of 0.51. That is why cached parts now come from the cache.
+
+The disk was not what made the buffered restore slow. With the device pool of 68.8 GiB allocated only 10 to 24 GiB of memory are free. The restore needs 16 GiB of that for its staging copy, and the page cache wants another 16 GiB for the file. The two compete, and the kernel evicts pages, those of the image among them: after a buffered restore a repeated mount often took as long as the first. Without the worker, eight threads read the file in 3.01 and 2.59 s directly, with 0.95 s of CPU time, and in 5.84 and 6.04 s through a cold cache, with 6.3 to 7.0 s of CPU time. A direct restore from disk leaves about 0.2 GiB of the image in the cache instead of 13 to 16. The staging copy is still needed, so [the memory to keep free](ARCHITECTURE.md#choosing-a-capacity) has not changed.
+
+Images of 4,096, 245,760 and 1,046,000 tokens were mounted and saved again with the setting at 1 and at 0. All six files had the SHA-256 of their originals. Eight replies after a direct restore at 1,046,000 were token-identical to those after a buffered one (`7adcae59fc`). Not tested: a filesystem without direct transfers and a damaged image on the direct path.
 
 ## Building and running the clients
 

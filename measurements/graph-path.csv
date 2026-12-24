@@ -1,0 +1,157 @@
+length,view,pass,share_of_visits,position,kernel,front_us,duration_us
+4096,local,first,0.800,0,sum8,0.75,5.98
+4096,local,first,0.800,1,compose,9.81,10.32
+4096,local,first,0.800,2,dense input,64.00,73.56
+4096,local,first,0.800,3,prepare_bias,5.90,19.63
+4096,local,first,0.800,4,prepare_kv,0.47,5.62
+4096,local,first,0.800,5,attention scan,15.63,15.52
+4096,local,first,0.800,6,merge,6.73,6.62
+4096,local,first,0.800,7,output projection,26.65,26.91
+4096,local,first,0.800,8,compose,6.02,29.53
+4096,local,first,0.800,9,router,3.77,9.57
+4096,local,first,0.800,10,select8,3.17,6.61
+4096,local,first,0.800,11,group_routes,0.74,3.70
+4096,local,first,0.800,12,encode4 input,1.47,1.98
+4096,local,first,0.800,13,expert up,269.05,270.29
+4096,local,first,0.800,14,encode4 between products,12.02,23.91
+4096,local,first,0.800,15,expert down,116.09,127.85
+4096,global,first,0.750,0,sum8,0.74,5.90
+4096,global,first,0.750,1,compose,12.50,12.99
+4096,global,first,0.750,2,dense input,63.30,75.54
+4096,global,first,0.750,3,prepare_bias,6.08,19.27
+4096,global,first,0.750,4,prepare_kv,0.38,5.71
+4096,global,first,0.750,5,attention scan,43.51,43.41
+4096,global,first,0.750,6,merge,10.17,10.06
+4096,global,first,0.750,7,output projection,26.71,27.01
+4096,global,first,0.750,8,compose,5.82,31.64
+4096,global,first,0.750,9,router,3.78,9.38
+4096,global,first,0.750,10,select8,3.15,6.59
+4096,global,first,0.750,11,group_routes,0.73,3.66
+4096,global,first,0.750,12,encode4 input,1.50,2.01
+4096,global,first,0.750,13,expert up,262.29,263.57
+4096,global,first,0.750,14,encode4 between products,11.66,23.23
+4096,global,first,0.750,15,expert down,109.32,120.73
+4096,local,repeat,0.882,0,sum8,0.71,5.12
+4096,local,repeat,0.882,1,compose,8.48,8.95
+4096,local,repeat,0.882,2,few_rows3,8.56,16.78
+4096,local,repeat,0.882,3,gates,8.55,16.22
+4096,local,repeat,0.882,4,settle,2.79,10.92
+4096,local,repeat,0.882,5,dense input,67.66,70.21
+4096,local,repeat,0.882,6,prepare_bias,5.12,19.78
+4096,local,repeat,0.882,7,prepare_kv,0.45,4.82
+4096,local,repeat,0.882,8,attention scan,16.18,16.06
+4096,local,repeat,0.882,9,merge,6.85,6.75
+4096,local,repeat,0.882,10,output projection,26.07,26.33
+4096,local,repeat,0.882,11,compose,5.32,30.47
+4096,local,repeat,0.882,12,few_rows,4.98,10.07
+4096,local,repeat,0.882,13,gates,3.71,8.45
+4096,local,repeat,0.882,14,settle,1.68,5.09
+4096,local,repeat,0.882,15,router,4.01,5.47
+4096,local,repeat,0.882,16,select8,3.08,4.40
+4096,local,repeat,0.882,17,group_routes,0.76,3.62
+4096,local,repeat,0.882,18,encode4 input,1.49,2.02
+4096,local,repeat,0.882,19,expert up,264.46,265.72
+4096,local,repeat,0.882,20,encode4 between products,9.84,20.81
+4096,local,repeat,0.882,21,expert down,114.23,123.82
+4096,global,repeat,0.980,0,sum8,0.73,5.47
+4096,global,repeat,0.980,1,compose,12.33,12.82
+4096,global,repeat,0.980,2,few_rows3,8.51,20.56
+4096,global,repeat,0.980,3,gates,9.02,14.77
+4096,global,repeat,0.980,4,settle,2.96,10.01
+4096,global,repeat,0.980,5,dense input,67.64,70.37
+4096,global,repeat,0.980,6,prepare_bias,5.09,19.69
+4096,global,repeat,0.980,7,prepare_kv,0.47,4.81
+4096,global,repeat,0.980,8,attention scan,45.11,45.01
+4096,global,repeat,0.980,9,merge,10.13,10.03
+4096,global,repeat,0.980,10,output projection,25.96,26.25
+4096,global,repeat,0.980,11,compose,5.46,30.48
+4096,global,repeat,0.980,12,few_rows,5.58,10.82
+4096,global,repeat,0.980,13,gates,3.82,9.17
+4096,global,repeat,0.980,14,settle,1.59,5.11
+4096,global,repeat,0.980,15,router,4.11,5.48
+4096,global,repeat,0.980,16,select8,3.07,4.32
+4096,global,repeat,0.980,17,group_routes,0.76,3.61
+4096,global,repeat,0.980,18,encode4 input,1.44,1.97
+4096,global,repeat,0.980,19,expert up,260.11,261.33
+4096,global,repeat,0.980,20,encode4 between products,9.59,20.38
+4096,global,repeat,0.980,21,expert down,109.12,118.46
+1046000,local,first,0.800,0,sum8,0.76,6.44
+1046000,local,first,0.800,1,compose,13.28,13.80
+1046000,local,first,0.800,2,dense input,63.40,76.41
+1046000,local,first,0.800,3,prepare_bias,7.17,19.62
+1046000,local,first,0.800,4,prepare_kv,0.33,6.75
+1046000,local,first,0.800,5,attention scan,15.61,15.48
+1046000,local,first,0.800,6,merge,6.78,6.68
+1046000,local,first,0.800,7,output projection,28.51,28.80
+1046000,local,first,0.800,8,compose,6.70,31.90
+1046000,local,first,0.800,9,router,3.94,10.42
+1046000,local,first,0.800,10,select8,3.21,6.80
+1046000,local,first,0.800,11,group_routes,0.79,3.78
+1046000,local,first,0.800,12,encode4 input,1.55,2.11
+1046000,local,first,0.800,13,expert up,285.18,286.50
+1046000,local,first,0.800,14,encode4 between products,13.57,26.42
+1046000,local,first,0.800,15,expert down,123.07,136.38
+1046000,global,first,0.750,0,sum8,0.80,6.55
+1046000,global,first,0.750,1,compose,14.23,14.79
+1046000,global,first,0.750,2,dense input,63.97,77.93
+1046000,global,first,0.750,3,prepare_bias,8.07,19.86
+1046000,global,first,0.750,4,prepare_kv,0.39,7.73
+1046000,global,first,0.750,5,far_query,1.09,0.99
+1046000,global,first,0.750,6,attention scan,180.57,180.47
+1046000,global,first,0.750,7,far_share,2217.88,2218.02
+1046000,global,first,0.750,8,far_merge,50.04,50.14
+1046000,global,first,0.750,9,output projection,28.75,29.08
+1046000,global,first,0.750,10,compose,7.13,35.01
+1046000,global,first,0.750,11,router,3.95,10.86
+1046000,global,first,0.750,12,select8,3.30,6.91
+1046000,global,first,0.750,13,group_routes,0.80,3.87
+1046000,global,first,0.750,14,encode4 input,1.67,2.23
+1046000,global,first,0.750,15,expert up,254.80,256.24
+1046000,global,first,0.750,16,encode4 between products,13.21,25.67
+1046000,global,first,0.750,17,expert down,115.07,128.03
+1046000,local,repeat,0.879,0,sum8,0.73,5.49
+1046000,local,repeat,0.879,1,compose,9.73,10.22
+1046000,local,repeat,0.879,2,few_rows3,8.76,18.23
+1046000,local,repeat,0.879,3,gates,9.50,16.79
+1046000,local,repeat,0.879,4,settle,3.13,12.21
+1046000,local,repeat,0.879,5,dense input,68.11,70.97
+1046000,local,repeat,0.879,6,prepare_bias,5.93,20.89
+1046000,local,repeat,0.879,7,prepare_kv,0.41,5.57
+1046000,local,repeat,0.879,8,attention scan,16.03,15.92
+1046000,local,repeat,0.879,9,merge,6.84,6.74
+1046000,local,repeat,0.879,10,output projection,26.28,26.56
+1046000,local,repeat,0.879,11,compose,5.73,31.08
+1046000,local,repeat,0.879,12,few_rows,5.12,10.63
+1046000,local,repeat,0.879,13,gates,3.84,8.73
+1046000,local,repeat,0.879,14,settle,1.98,5.52
+1046000,local,repeat,0.879,15,router,4.12,5.88
+1046000,local,repeat,0.879,16,select8,3.16,4.60
+1046000,local,repeat,0.879,17,group_routes,0.81,3.74
+1046000,local,repeat,0.879,18,encode4 input,1.52,2.10
+1046000,local,repeat,0.879,19,expert up,280.82,282.09
+1046000,local,repeat,0.879,20,encode4 between products,11.23,22.65
+1046000,local,repeat,0.879,21,expert down,121.14,132.12
+1046000,global,repeat,0.977,0,sum8,0.75,5.97
+1046000,global,repeat,0.977,1,compose,13.17,13.68
+1046000,global,repeat,0.977,2,few_rows3,8.94,21.82
+1046000,global,repeat,0.977,3,gates,9.79,14.75
+1046000,global,repeat,0.977,4,settle,3.88,12.49
+1046000,global,repeat,0.977,5,dense input,68.88,72.54
+1046000,global,repeat,0.977,6,prepare_bias,6.54,22.23
+1046000,global,repeat,0.977,7,prepare_kv,1.00,6.77
+1046000,global,repeat,0.977,8,far_query,1.03,0.93
+1046000,global,repeat,0.977,9,attention scan,179.70,179.60
+1046000,global,repeat,0.977,10,far_share,2299.87,2300.04
+1046000,global,repeat,0.977,11,far_merge,50.80,50.97
+1046000,global,repeat,0.977,12,output projection,25.38,25.70
+1046000,global,repeat,0.977,13,compose,6.20,30.74
+1046000,global,repeat,0.977,14,few_rows,6.60,12.58
+1046000,global,repeat,0.977,15,gates,4.51,10.88
+1046000,global,repeat,0.977,16,settle,1.66,5.88
+1046000,global,repeat,0.977,17,router,4.13,5.57
+1046000,global,repeat,0.977,18,select8,3.16,4.55
+1046000,global,repeat,0.977,19,group_routes,0.79,3.73
+1046000,global,repeat,0.977,20,encode4 input,1.72,2.28
+1046000,global,repeat,0.977,21,expert up,254.90,256.38
+1046000,global,repeat,0.977,22,encode4 between products,11.60,22.66
+1046000,global,repeat,0.977,23,expert down,114.99,126.34

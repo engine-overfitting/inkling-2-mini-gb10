@@ -25,7 +25,7 @@ for start, end, name, n, m, tx, ty in conn.execute(query):
         if name == "embedding":
             active = n == 4096
             rounds += int(active)
-    elif name == "start_block":
+    elif name in ("start_block", "open_block"):
         rounds += 1
         active = True
     if active:

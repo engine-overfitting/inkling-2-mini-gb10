@@ -142,7 +142,8 @@ Mtp::Mtp(Model& m, const char* path) : w(m.d, path, Archive::DSpark) {
     keep = setting("GB10_MTP_KEEP", 8);
     if (keep != 2 && keep != 4 && keep != 8 && keep != 16)
         throw std::runtime_error("invalid MTP shortlist size");
-    if (!m.draft_keep && !m.greedy_keep && !m.polish) m.index.init(d, m.head.weight);
+    if (!m.draft_keep && !m.greedy_keep && !m.polish && !m.head_screen && !m.head_floor)
+        m.index.init(d, m.head.weight);
     int bits = setting("GB10_DRAFT_BITS", 8);
     alpha = p.get<B>(16);
     mix_weights<<<1, 4, 0, d.s>>>(w.at("fuse_weight", 16), alpha);

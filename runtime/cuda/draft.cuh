@@ -23,8 +23,28 @@ struct Draft {
     int* top;
     DraftScores* scores;
     Draft(Model&, const char*);
+    void reserve(Model&);
     void condition(Model&, int, int);
     void propose(Model&, int, int, DraftScores*);
+    ~Draft();
+
+    // GB10_DRAFT_FUSE: the query block as one captured graph (proposal.cuh).
+    bool fused = false, narrow = false;
+    cudaGraphExec_t graphs[MaxCheck + 1]{};
+    int pending = 0;
+    // GB10_DRAFT_SHARE: one read of the key and value weights serves the
+    // block and the committed rows.
+    bool share = false;
+    cudaEvent_t* mark = nullptr; // GB10_CLOCK: end of the query block
+    int* at = nullptr;
+    float *part, *listed, *best;
+    float2* stat;
+    B* rows;
+    void prepare_fused(Model&);
+    void condition_fused(Model&, int n);
+    void place_long(Model&, const DraftLayer&, int n);
+    void block(Model&, int n);
+    void launch(Model&, int pos, int anchor);
 };
 
 struct MarkovRow {

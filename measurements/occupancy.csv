@@ -1,0 +1,17 @@
+record,profile,length,arm,up_blocks,down_blocks,warm_up,replies,rounds,committed,rows,draft_ms,verify_ms,tok_s,ids_sha256_10,load_before,load_after,pauses
+val-next-sched-final-1-old,overfitting,4096,old,0,0,4096,24,2015,3.037,4.46,3.022,32.752,84.78,70e988c172,21.23,47.68,0
+val-next-sched-final-2-new,overfitting,4096,new,4,4,8192,24,2015,3.037,4.46,3.008,32.030,86.57,70e988c172,47.68,52.30,0
+val-next-sched-final-3-new,overfitting,4096,new,4,4,8192,24,2015,3.037,4.46,2.979,31.826,87.15,70e988c172,52.30,49.58,0
+val-next-sched-final-4-old,overfitting,4096,old,0,0,4096,24,2015,3.037,4.46,3.007,32.691,84.95,70e988c172,49.58,53.92,0
+val-next-sched-245760-old1,overfitting,245760,old,0,0,4096,8,653,3.124,4.89,3.106,42.755,68.09,84dc896546,60.12,51.80,0
+val-next-sched-245760-new1,overfitting,245760,new,4,4,8192,8,653,3.124,4.89,3.103,41.545,69.94,84dc896546,51.80,50.22,0
+val-next-sched-245760-new2,overfitting,245760,new,4,4,8192,8,653,3.124,4.89,3.084,40.571,71.55,84dc896546,50.22,9.40,0
+val-next-sched-245760-old2,overfitting,245760,old,0,0,4096,8,653,3.124,4.89,3.078,41.781,69.62,84dc896546,9.40,37.84,0
+val-next-sched-1046000-old1,overfitting,1046000,old,0,0,4096,8,657,3.105,4.79,3.133,57.792,50.95,5c6beb5443,37.84,63.76,0
+val-next-sched-1046000-new1,overfitting,1046000,new,4,4,8192,8,657,3.105,4.79,3.021,54.322,54.15,5c6beb5443,63.76,2.54,0
+val-next-sched-1046000-new2,overfitting,1046000,new,4,4,8192,8,657,3.105,4.79,3.014,54.158,54.31,5c6beb5443,2.54,2.06,0
+val-next-sched-1046000-old2,overfitting,1046000,old,0,0,4096,8,657,3.105,4.79,3.011,54.909,53.61,5c6beb5443,2.06,1.54,0
+val-next-sched-q5-4096-old1,q5,4096,old,0,0,4096,8,697,2.927,4.22,2.857,28.998,91.87,799c527dd2,0.92,1.32,0
+val-next-sched-q5-4096-new1,q5,4096,new,4,4,8192,8,697,2.927,4.22,2.854,28.382,93.69,799c527dd2,1.32,1.14,0
+val-next-sched-q5-4096-new2,q5,4096,new,4,4,8192,8,697,2.927,4.22,2.833,28.552,93.25,799c527dd2,1.14,1.41,0
+val-next-sched-q5-4096-old2,q5,4096,old,0,0,4096,8,697,2.927,4.22,2.862,29.136,91.46,799c527dd2,1.41,1.31,0

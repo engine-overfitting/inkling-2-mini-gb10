@@ -1,0 +1,51 @@
+series,arm,anchors,median_us,mean_us,reference,same_top,same_16,mean_shared,score_diff_median,score_diff_p99,score_diff_max,reply_in_16,greedy_prefix,greedy_prefix_diff,greedy_prefix_se,weighted_prefix,weighted_prefix_diff,weighted_prefix_se,next_mass
+first graph,separate,2040,2894,2949.88,,,,,,,,0.75231,2.4127,,,2.1033,,,0.6767
+first graph,fused,2040,2432,2460.59,separate,0.99398,0.81338,15.8096,0.0658,0.3343,0.8197,0.75238,2.4172,0.0044,0.0046,2.1032,-0.0002,0.0003,0.6767
+first graph,fused without capture,2040,2612,2642.55,,,,,,,,,,,,,,,
+first graph,fused without early launch,2040,2482,2515.79,,,,,,,,,,,,,,,
+condition in the graph,"separate, last bit flipped",1020,2918,2945.22,separate,0.99426,0.81975,15.8168,0.0659,0.3287,0.8468,0.72451,2.1069,0.0088,0.0055,1.8277,-0.0003,0.0004,0.6344
+condition in the graph,fused,1020,2440,2476.44,separate,0.99412,0.81975,15.8151,0.0644,0.3266,0.7214,,2.1118,0.0137,0.0068,1.8280,-0.0001,0.0005,
+condition in the graph,host-pinned output,1020,2471,2501.61,,,,,,,,,,,,,,,
+condition in the graph,gate product split 8 ways,1020,2460,2491.82,,,,,,,,,,,,,,,
+condition in the graph,convolution prefetch 32768,1020,2422,2446.75,,,,,,,,,,,,,,,
+condition in the graph,gate prefetch 16384,1020,2436,2463.14,,,,,,,,,,,,,,,
+condition in the graph,gate prefetch 0,1020,2490,2519.59,,,,,,,,,,,,,,,
+condition in the graph,cache prefetch 32768,1020,2465,2531.6,,,,,,,,,,,,,,,
+condition in the graph,cache prefetch 0,1020,2525,2556.85,,,,,,,,,,,,,,,
+condition in the graph,"fused, repeat",1020,2485,2521.09,,,,,,,,,,,,,,,
+first product eager,fused,1020,2388,2418.41,separate,,,,,,,0.72451,2.1118,0.0137,0.0068,1.8280,-0.0001,0.0005,0.6344
+first product eager,request convolution weights ahead,1020,2399,2428.75,,,,,,,,,,,,,,,
+first product eager,request cache rows ahead,1020,2442,2469.48,,,,,,,,,,,,,,,
+first product eager,request both ahead,1020,2452,2484.33,,,,,,,,,,,,,,,
+first product eager,both and 4096 bytes per product tile,1020,2473,2507.85,,,,,,,,,,,,,,,
+first product eager,both and whole product tiles,1020,2466,2488.2,,,,,,,,,,,,,,,
+first product eager,GB10_WARM=8192,1020,2379,2414.67,,,,,,,,,,,,,,,
+first product eager,GB10_WARM=16384,1020,2364,2393.91,,,,,,,,,,,,,,,
+first product eager,GB10_WARM=65536,1020,2385,2418.92,,,,,,,,,,,,,,,
+first product eager,rescore cutoff 32,1020,2341,2404.74,fused,0.95952,0.10392,12.9980,0.0000,0.0000,0.0000,0.68754,2.1049,0.0069,0.0102,1.8292,0.0012,0.0013,0.6348
+first product eager,rescore cutoff 64,1020,2349,2381.17,fused,0.98137,0.28754,14.4076,0.0000,0.0000,0.0000,0.70238,2.1098,0.0118,0.0076,1.8284,0.0003,0.0011,0.6345
+first product eager,rescore cutoff 128,1020,2356,2381.86,fused,0.99202,0.54496,15.3471,0.0000,0.0000,0.0000,0.71218,2.1088,0.0108,0.0071,1.8278,-0.0003,0.0006,0.6344
+first product eager,"fused, repeat",1020,2396,2429.16,,,,,,,,,,,,,,,
+fused build,separate,2040,2934,2967.96,,,,,,,,,,,,,,,
+fused build,fused,2040,2452,2485.87,separate,0.99391,0.81443,15.8100,0.0666,0.3410,0.9735,0.75224,2.4157,0.0029,0.0046,2.1033,0.0000,0.0003,0.6768
+fused build,"fused, repeat",2040,2406,2435.86,,,,,,,,,,,,,,,
+fused build,"separate, repeat",2040,2903,2939.97,,,,,,,,,,,,,,,
+eight-bit cache,fused,2040,2328,2358.09,,,,,,,,,,,,,,,
+eight-bit cache,fused-kv8,2040,2198,2229.93,separate,0.99055,0.77017,15.7615,0.0778,0.3814,0.8878,0.75168,2.4088,-0.0039,0.0051,2.1024,-0.0010,0.0005,0.6766
+eight-bit cache,"fused-kv8, repeat",2040,2176,2212.77,,,,,,,,,,,,,,,
+eight-bit cache,"fused, repeat",2040,2308,2345.57,,,,,,,,,,,,,,,
+other formats,separate,255,2843,2882.64,,,,,,,,,,,,,,,
+other formats,fused-kv8,255,2230,2264.25,,,,,,,,,,,,,,,
+other formats,fused-kv8 without capture,255,2408,2434.42,,,,,,,,,,,,,,,
+other formats,"fused-kv8, GB10_WARM=16384",255,2221,2249.26,,,,,,,,,,,,,,,
+other formats,"separate, 5-bit weights",255,2855,2918.13,,,,,,,,,,,,,,,
+other formats,"fused-kv8, 5-bit weights",255,2235,2282.73,"separate, 5-bit weights",0.99216,0.79328,15.7860,0.0732,0.3415,0.7411,,,,,,,,
+other formats,"separate, screen 2",255,2808,2841.94,,,,,,,,,,,,,,,
+other formats,"fused-kv8, screen 2",255,2197,2212.05,"separate, screen 2",0.99048,0.77143,15.7630,0.0741,0.3499,0.7227,,,,,,,,
+other formats,"separate, 8-bit weights",255,3449,3503.47,,,,,,,,,,,,,,,
+other formats,"fused-kv8 requested, 8-bit weights",255,3458,3523.86,,,,,,,,,,,,,,,
+other formats,"separate, screen 0",255,4287,4310.58,,,,,,,,,,,,,,,
+other formats,"fused-kv8 requested, screen 0",255,4330,4359.41,,,,,,,,,,,,,,,
+all anchors,separate,6120,2777,2830.2,,,,,,,,,2.2683,,,1.9974,,,0.6551
+all anchors,fused,6120,2284,2319.75,separate,,,,,,,,2.2701,0.0018,0.0021,1.9973,-0.0001,0.0002,0.6551
+all anchors,fused-kv8,6120,2174,2209.89,separate,,,,,,,,2.2686,0.0003,0.0026,1.9970,-0.0004,0.0003,0.6550

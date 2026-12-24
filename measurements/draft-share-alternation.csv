@@ -1,0 +1,16 @@
+length,pairs,part,difference_us,se_us
+4096,1306,draft block,-48.5,0.4
+4096,1306,feature projection,0.0,0.1
+4096,1306,verification graph,2.0,6.8
+4096,1306,sampling,-0.1,0.1
+4096,1306,whole round,-45.1,7.2
+245760,607,draft block,-47.9,2.5
+245760,607,feature projection,-0.1,0.1
+245760,607,verification graph,-63.2,25.3
+245760,607,sampling,0.0,0.1
+245760,607,whole round,-117.1,27.0
+1046000,649,draft block,-50.1,3.7
+1046000,649,feature projection,-0.2,0.2
+1046000,649,verification graph,3.7,29.0
+1046000,649,sampling,0.3,0.1
+1046000,649,whole round,-47.9,30.1

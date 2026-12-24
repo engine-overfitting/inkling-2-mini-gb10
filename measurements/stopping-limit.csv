@@ -1,0 +1,5 @@
+run,length,calibrated,below,replies,rounds,committed_per_round,rows_per_round,accepted_share,draft_ms,verify_ms,tok_s,ids_digest,engine_sha256
+val-dec24-gate-1046000-new,1046000,1,280000,8,663,3.077,4.80,0.547,2.344,51.901,56.72,18cd042bd3,1480aa39de1ff2cd
+val-dec24-gate-1046000-off,1046000,0,280000,8,663,3.077,4.80,0.547,2.331,51.914,56.72,18cd042bd3,1480aa39de1ff2cd
+val-dec24-gate-4096-new,4096,1,280000,8,701,2.910,3.99,0.640,2.209,27.916,96.59,707a74c322,1480aa39de1ff2cd
+val-dec24-gate-4096-nolimit,4096,1,0,8,701,2.910,3.99,0.640,2.212,27.914,96.59,707a74c322,1480aa39de1ff2cd

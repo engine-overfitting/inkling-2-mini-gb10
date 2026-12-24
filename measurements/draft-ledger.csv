@@ -1,0 +1,11 @@
+part,launches,read_mb,floor_us,front_us,bytes_are
+feature projection,1,16.6,72,79.2,exact
+keys and values of committed rows,4,18.4,80,118.1,exact
+attention and convolution,35,102.5,444,606.2,exact
+feed-forward,10,127,550,589.5,exact
+draft cache scan and merge,10,21,91,156.4,full window
+vocabulary screen,1,116.6,505,520.6,exact
+screen filter,1,,,18.9,not counted
+rescoring,1,33,143,61.6,upper bound
+other small kernels,5,1.4,6,31.1,approximate
+total,68,436,1890,2181.6,approximate

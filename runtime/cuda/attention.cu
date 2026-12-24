@@ -282,6 +282,8 @@ __global__ void __launch_bounds__(128)
     }
 }
 
+#include "window.cuh"
+
 // Screened distant tiles. A first pass over the sink, the first 1,024
 // positions and the recent window gives each row a lower bound on its final
 // maximum logit. A distant tile whose packed-key scores stay `margin` nats
@@ -668,6 +670,132 @@ __global__ void merge(const float* __restrict__ x, int parts, Position pos, int 
 }
 
 #include "far.cuh"
+
+// Diagnostic: extents of the keys of each 1,024-position block around their
+// mean. 128 per channel, 8 for groups of 16 channels, 1 for the whole key.
+constexpr int Extents = 128 + 8 + 1;
+
+__global__ void far_extents(const Byte* __restrict__ keys, int capacity, float* out) {
+    __shared__ float square[8][1024];
+    int blk = blockIdx.x + 1, h = blockIdx.y, t = threadIdx.x;
+    float mean = 0, wide = 0, group = 0, whole = 0;
+    for (int p = 0; p < 1024; p++) mean += canonical(keys, h, blk * 1024 + p, t, capacity) * (1.f / 1024);
+    for (int p = 0; p < 1024; p++) {
+        float d = canonical(keys, h, blk * 1024 + p, t, capacity) - mean;
+        wide = fmaxf(wide, fabsf(d));
+        float s = d * d;
+#pragma unroll
+        for (int len = 1; len < 16; len <<= 1) s += __shfl_xor_sync(~0u, s, len);
+        if (t % 16 == 0) square[t / 16][p] = s;
+        group = fmaxf(group, s);
+    }
+    __syncthreads();
+    for (int p = t; p < 1024; p += 128) {
+        float s = 0;
+#pragma unroll
+        for (int i = 0; i < 8; i++) s += square[i][p];
+        whole = fmaxf(whole, s);
+    }
+    whole = reduce<true>(whole);
+    float* dst = out + (size_t(h) * (capacity / 1024) + blk) * Extents;
+    dst[t] = wide;
+    if (t % 16 == 0) dst[128 + t / 16] = sqrtf(group);
+    if (!t) dst[136] = sqrtf(whole);
+}
+
+// Diagnostic: how often no tile of a whole block reaches tier 1, i.e. how many
+// screens an exact block test would save, and how often a bound on the block's
+// scores proves it: q * mean + |q| * radius, and the smallest of that, the same
+// over eight groups of channels and over single channels. One warp per stripe
+// and block scores the 2-bit keys as the far kernels do, after their hot pass.
+__global__ void __launch_bounds__(128)
+    far_blocks(const B* __restrict__ q, const __half* __restrict__ qf, KV kv, Position pos, int n,
+               int slots, const float* __restrict__ partial, const B* __restrict__ sink, int stripe,
+               float t1, const float* __restrict__ extents, unsigned long long* counts) {
+    int h = blockIdx.y, task = blockIdx.x * 4 + warp();
+    int start = task % stripe * 16, block = task / stripe;
+    if (block < 1 || block >= kv.frontier(pos) / 1024 || start >= 3 * n) return;
+    int g = lane() / 4, l = lane() % 4;
+    int row0 = start + g, row1 = row0 + 8;
+    int r0 = row0 < 3 * n ? flat(h, row0) : 0, r1 = row1 < 3 * n ? flat(h, row1) : 0;
+    uint4 qr[8];
+#pragma unroll
+    for (int i = 0; i < 8; i++) {
+        auto u = reinterpret_cast<const U*>(qf + r0 * 128 + i * 16 + l * 2);
+        auto v = reinterpret_cast<const U*>(qf + r1 * 128 + i * 16 + l * 2);
+        qr[i] = {u[0], v[0], u[4], v[4]};
+    }
+    size_t at = size_t(h) * (kv.capacity / 1024) + block;
+    float near[2], c[4] = {};
+    const __half* km = kv.far_kmean + at * 128 + 2 * l;
+#pragma unroll
+    for (int i = 0; i < 8; i++)
+        dot<false>(c, qr[i], *reinterpret_cast<const U*>(km + 16 * i),
+                   *reinterpret_cast<const U*>(km + 16 * i + 8));
+    float kb[2] = {c[0], c[2]};
+    const float* size = extents + at * Extents;
+    // Largest excess over a row's tier-1 threshold: by the radius bound, by the
+    // best bound, and by the block's own scores.
+    float radius = -3e38f, bound = -3e38f, top = -3e38f;
+#pragma unroll
+    for (int y = 0; y < 2; y++) {
+        float m = known_max(partial, sink, y ? r1 : r0, slots, HotParts, l);
+        near[y] = row0 + 8 * y < 3 * n ? m - t1 : 3e38f;
+        float whole = 0, grouped = 0, single = 0;
+        for (int i = 0; i < 8; i++) {
+            float a = 0, b = 0;
+#pragma unroll
+            for (int j = 0; j < 4; j++) {
+                int k = i * 16 + 4 * l + j;
+                float v = float(q[(y ? r1 : r0) * 128 + k]);
+                a += v * v;
+                b += fabsf(v) * size[k];
+            }
+            a = four<false>(a);
+            whole += a;
+            grouped += sqrtf(a) * size[128 + i];
+            single += four<false>(b);
+        }
+        whole = sqrtf(whole) * size[136];
+        radius = fmaxf(radius, kb[y] + Root * whole - near[y]);
+        bound = fmaxf(bound, kb[y] + Root * fminf(whole, fminf(grouped, single)) - near[y]);
+    }
+    radius = warp_reduce<true>(radius);
+    bound = warp_reduce<true>(bound);
+    int hits = 0;
+    for (int tile = block * 64; tile < block * 64 + 64; tile++) {
+        auto f = far_head<2>(kv, size_t(h) * (kv.capacity / 16) + tile);
+        float raw[8] = {}, s[8];
+#pragma unroll
+        for (int i = 0; i < 8; i++) {
+            U k[4];
+#pragma unroll
+            for (int r = 0; r < 4; r++) k[r] = far_decode<2>(f.k, nullptr, nullptr, nullptr, i, r);
+            dot<false>(raw, qr[i], k[0], k[1]);
+            dot<false>(raw + 4, qr[i], k[2], k[3]);
+        }
+        far_scores(raw, f, kb, s);
+        bool hit = false;
+#pragma unroll
+        for (int y = 0; y < 2; y++) {
+            float best = fmaxf(fmaxf(s[2 * y], s[2 * y + 1]), fmaxf(s[2 * y + 4], s[2 * y + 5]));
+            hit |= best > near[y];
+            top = fmaxf(top, best - near[y]);
+        }
+        hits += __any_sync(~0u, hit);
+    }
+    top = warp_reduce<true>(top);
+    if (lane()) return;
+    atomicAdd(counts, 1ull);
+    if (!hits) atomicAdd(counts + 1, 1ull);
+    atomicAdd(counts + 2, (unsigned long long)hits);
+    if (radius <= 0) atomicAdd(counts + 3, 1ull);
+    if (bound <= 0) atomicAdd(counts + 4, 1ull);
+    auto sums = reinterpret_cast<double*>(counts + 5);
+    atomicAdd(sums, double(top));
+    atomicAdd(sums + 1, double(bound));
+    atomicAdd(sums + 2, double(radius));
+}
 } // namespace
 
 void KV::reserve(Pool& pool) {
@@ -756,12 +884,42 @@ float nats(const char* name) {
 // Diagnostic arms after canonical FP8 and today's packed path: (refine, skip).
 constexpr float Arms[][2] = {{0, 12}, {0, 10}, {4, 12}, {6, 12}, {6, 10}, {8, 12}, {8, 0}, {10, 0}};
 constexpr int Trials = 2 + sizeof(Arms) / sizeof(Arms[0]);
-// GB10_FAR arms after those: (t1, t2, flags, screen bits); flags as far.cuh.
-constexpr float FarArms[][4] = {{9, 5, 1, 2},  {9.5, 5, 1, 2}, {9.5, 5, 3, 2}, {9.5, 5, 2, 2},
-                                {10, 5, 3, 2}, {10, 5, 2, 2},  {9, 5, 3, 2},   {10, 6, 2, 2}};
-constexpr int FarTrials = sizeof(FarArms) / sizeof(FarArms[0]);
-constexpr int AllTrials = Trials + FarTrials;
-constexpr int Diagnostics = 8 * 8 * Tallies + 8 * 7 + 8 * AllTrials + 8 * FarTrials * 3;
+// GB10_FAR arms after those: t1, t2, flags, screen bits (far.cuh) and the hot
+// window, 0 for the cache's own. GB10_CENSUS_ARMS="t1,t2,flags,bits,hot;..."
+// replaces the list. A window below GB10_HOT has no distant view to read.
+struct FarArm {
+    float t1, t2;
+    int flags, bits, hot;
+};
+
+const std::vector<FarArm>& far_arms() {
+    static const std::vector<FarArm> arms = [] {
+        std::vector<FarArm> list = {{9, 5, 1, 2, 0},   {9.5, 5, 1, 2, 0}, {9.5, 5, 3, 2, 0},
+                                    {9.5, 5, 2, 2, 0}, {10, 5, 3, 2, 0},  {10, 5, 2, 2, 0},
+                                    {9, 5, 3, 2, 0},   {10, 6, 2, 2, 0}};
+        if (const char* p = std::getenv("GB10_CENSUS_ARMS")) {
+            list.clear();
+            for (int used; *p; p += used + (p[used] == ';')) {
+                FarArm a;
+                if (sscanf(p, "%f,%f,%d,%d,%d%n", &a.t1, &a.t2, &a.flags, &a.bits, &a.hot, &used) != 5 ||
+                    (p[used] && p[used] != ';') || (a.bits != 2 && a.bits != 3))
+                    throw std::runtime_error("invalid GB10_CENSUS_ARMS");
+                list.push_back(a);
+            }
+        }
+        return list;
+    }();
+    return arms;
+}
+
+int all_trials() {
+    return Trials + int(far_arms().size());
+}
+
+// Tallies, shares, errors, tiers per far arm, then blocks per visit.
+int diagnostics() {
+    return 8 * 8 * Tallies + 8 * 7 + 8 * all_trials() + 8 * int(far_arms().size()) * 3 + 8 * 8;
+}
 } // namespace
 
 AttnScratch::AttnScratch(Pool& pool) {
@@ -774,12 +932,19 @@ AttnScratch::AttnScratch(Pool& pool) {
         far_k1 = setting("GB10_FAR_K1", 1) | (setting("GB10_FAR_VBITS", 2) == 2 ? 2 : 0);
         far_screen = setting("GB10_FAR_SCREEN", 2);
         if (far_screen != 2 && far_screen != 3) throw std::runtime_error("GB10_FAR_SCREEN must be 2 or 3");
+        far_ahead = setting("GB10_FAR_PIPE", 1);
+        far_once = setting("GB10_FAR_SHARE", 0);
         qf = pool.get<__half>(MaxCheck * Q);
+        if (setting("GB10_FAR_ORDER", 0)) {
+            order = pool.get<FarOrder>(8 * 2);
+            GPU(cudaMemset(order, 0, 8 * 2 * sizeof(FarOrder)));
+        }
     }
     if ((refine || skip) && flag("GB10_SCREEN_CENSUS")) {
-        census = pool.get<unsigned long long>(Diagnostics);
-        GPU(cudaMemset(census, 0, Diagnostics * sizeof(unsigned long long)));
-        trial = pool.get<B>(AllTrials * MaxCheck * Q);
+        census = pool.get<unsigned long long>(diagnostics());
+        GPU(cudaMemset(census, 0, diagnostics() * sizeof(unsigned long long)));
+        trial = pool.get<B>(all_trials() * MaxCheck * Q);
+        if (far) extents = pool.get<float>(size_t(Context / 1024) * 8 * 8 * Extents);
     }
     q = pool.get<B>(MaxRows * Q);
     r = pool.get<B>(MaxRows * 384);
@@ -810,7 +975,14 @@ void AttnScratch::far_run(Device& d, KV kv, Position pos, int n, int parts, int 
     // GB10_FAR_PIPE 0 never pipelines, 1 pipelines one stripe or up to 16
     // rows (it lost with more), 2 always.
     static const int rows = setting("GB10_FAR_ROWS", 0);
-    static const int pipe = setting("GB10_FAR_PIPE", 1);
+    const int pipe = far_ahead;
+    // GB10_FAR_SHARE: 1 copies the tiles of two or three stripes once to
+    // shared memory (far_share, bitwise equal to far_scan), 2 also those of
+    // one stripe (bitwise equal to far_pipe), 0 neither. 3 is 2 with less
+    // shared memory per block, so that more blocks fit on an SM.
+    const int share = far_once;
+    // Only the kernels that read a part once per block note its cost.
+    FarOrder* sorted = nullptr;
     auto hot = [&](int p) {
         scan<false, true, true, 0, false, false, false, false, true><<<dim3(div_up(tiles * HotParts, 4), 8), 128, 0,
                                                                          d.s>>>(
@@ -829,6 +1001,19 @@ void AttnScratch::far_run(Device& d, KV kv, Position pos, int n, int parts, int 
                  {far_rows<3, 1, true>, far_rows<3, 2, true>, far_rows<3, 3, true>}}};
             table[screen == 3][piped][nt - 1]<<<dim3(div_up(groups * p, 4), 8), 128, 0, d.s>>>(
                 qf, kv, pos, n, p, part, sink, groups, t1, t2, k1, count);
+        } else if (mode == 3) {
+            auto kernel = tiles == 1   ? far_share<1, true, 2, 2>
+                          : tiles == 2 ? far_share<2, false, 2, 4>
+                                       : far_share<3, false, 2, 4>;
+            kernel<<<dim3(p, 8), 32 * tiles, 0, d.s>>>(qf, kv, pos, n, p, part, sink, tiles, t1, t2, k1,
+                                                       count, sorted);
+        } else if (mode == 4 && tiles > 1) {
+            auto kernel = tiles == 2 ? far_share<2, false, 2, 4, true> : far_share<3, false, 2, 4, true>;
+            kernel<<<dim3(p, 8), 32 * tiles, 0, d.s>>>(qf, kv, pos, n, p, part, sink, tiles, t1, t2, k1,
+                                                       count, sorted);
+        } else if (mode == 4) {
+            far_solo<2, 2>
+                <<<dim3(p, 8), 32, 0, d.s>>>(qf, kv, pos, n, p, part, sink, 1, t1, t2, k1, count, sorted);
         } else {
             bool piped = mode == 2 || (mode == 1 && tiles == 1);
             auto kernel =
@@ -845,55 +1030,84 @@ void AttnScratch::far_run(Device& d, KV kv, Position pos, int n, int parts, int 
     cudaStreamCaptureStatus status;
     GPU(cudaStreamIsCapturing(d.s, &status));
     if (bench && status == cudaStreamCaptureStatusNone) {
-        // `solo` runs only the first stripe (a bound for sharing work
-        // between the two stripe warps; rows past 16 are left unwritten).
+        // Mode 3 is far_share whatever GB10_FAR_SHARE says, 4 the smaller
+        // blocks of its value 3. `sorted` starts the parts in
+        // the order of GB10_FAR_ORDER, `oracle` by the costs of these very
+        // rows. The byte floor is that of the mean stripe: a block reads
+        // the union of what its stripes need.
         struct Variant {
             bool rows;
             int pipe, parts;
-            bool solo;
+            bool sorted;
             const char* name;
         };
         static const int wide = setting("GB10_FAR_PARTS2", 192);
-        static const Variant variants[] = {{false, 1, wide, false, "stripes"},
-                                           {false, 0, wide, true, "solo"},
-                                           {false, 2, wide, true, "solo-pipe"},
-                                           {false, 1, wide, false, "stripes2"}};
+        static const Variant variants[] = {
+            {false, 1, wide, false, "stripes"}, {false, 3, wide, false, "share"},
+            {false, 4, wide, false, "solo"},    {false, 4, wide, true, "sorted"},
+            {false, 4, wide, true, "oracle"},   {false, 4, wide, false, "solo2"},
+            {false, 3, wide, false, "share2"},  {false, 1, wide, false, "stripes2"}};
         constexpr int V = sizeof(variants) / sizeof(variants[0]);
         static double total[V][MaxCheck + 1] = {}, calls[MaxCheck + 1] = {};
-        static cudaEvent_t e0 = nullptr, e1 = nullptr;
+        static double merges[MaxCheck + 1] = {};
+        static unsigned long long* tiers = nullptr;
+        static cudaEvent_t e0 = nullptr, e1 = nullptr, e2 = nullptr;
         static int counter = 0;
         if (!e0) {
             GPU(cudaEventCreate(&e0));
             GPU(cudaEventCreate(&e1));
+            GPU(cudaEventCreate(&e2));
+            GPU(cudaMalloc(&tiers, (MaxCheck + 1) * 24));
+            GPU(cudaMemset(tiers, 0, (MaxCheck + 1) * 24));
         }
         for (int v = 0; v < V; v++) {
             int p = tiles > 1 ? variants[v].parts : parts;
+            sorted = variants[v].sorted && order ? order + d.visit / 6 % 8 * 2 + (tiles > 1) : nullptr;
             hot(p);
             GPU(cudaEventRecord(e0, d.s));
-            far(variants[v].rows, variants[v].pipe, p, nullptr, variants[v].solo ? 1 : tiles);
-            far_merge<<<n * 24, 128, 0, d.s>>>(part, HotParts + p, gate, sink, out);
+            far(variants[v].rows, variants[v].pipe, p, nullptr, tiles);
+            GPU(cudaEventRecord(e2, d.s));
+            far_merge<<<n * 24, 128, 0, d.s>>>(part, HotParts + p, gate, sink, out, sorted);
             GPU(cudaEventRecord(e1, d.s));
             GPU(cudaEventSynchronize(e1));
             float ms;
             GPU(cudaEventElapsedTime(&ms, e0, e1));
             total[v][n] += ms;
+            GPU(cudaEventElapsedTime(&ms, e2, e1));
+            merges[n] += ms / V;
         }
+        sorted = nullptr;
+        hot(tiles > 1 ? wide : parts);
+        far(false, 3, tiles > 1 ? wide : parts, tiers + 3 * n, tiles);
         calls[n]++;
-        if (++counter % 64 == 0)
+        if (++counter % 64 == 0) {
+            unsigned long long seen[3 * (MaxCheck + 1)];
+            GPU(cudaMemcpyAsync(seen, tiers, sizeof(seen), cudaMemcpyDeviceToHost, d.s));
+            d.sync();
             for (int r = 1; r <= MaxCheck; r++) {
                 if (!calls[r]) continue;
                 fprintf(stderr, "farbench n=%d calls=%.0f", r, calls[r]);
                 for (int v = 0; v < V; v++) fprintf(stderr, " %s=%.1f", variants[v].name, 1e3 * total[v][r] / calls[r]);
-                fprintf(stderr, " us\n");
+                double visits = std::max(1ull, seen[3 * r]) / calls[r],
+                       t1 = seen[3 * r + 1] / calls[r] / visits;
+                double t2 = seen[3 * r + 2] / calls[r] / visits;
+                double bytes = visits / div_up(3 * r, 16) * (4 * (Far0 + t1 * Far1 + t2 * Far2) + 12);
+                fprintf(stderr, " merge=%.1f us tier1=%.4f tier2=%.4f floor=%.1f us\n",
+                        1e3 * merges[r] / calls[r], t1, t2, bytes / 231e3);
             }
+        }
     }
     // Two stripes ran 2 to 3% faster per call with 192 parts than with 128.
     static const int wide = setting("GB10_FAR_PARTS2", 192);
     if (tiles > 1 && !rows) parts = wide;
     if (HotParts + parts > MaxParts) throw std::runtime_error("GB10_FAR_PARTS2 too large");
     hot(parts);
-    far(rows, pipe, parts, tally, tiles);
-    far_merge<<<n * 24, 128, 0, d.s>>>(part, HotParts + parts, gate, sink, out);
+    bool shared = screen == 2 && tiles <= 3 && (tiles > 1 ? share > 0 : share > 1);
+    int mode = shared && !rows ? share > 2 ? 4 : 3 : pipe;
+    if (order && mode >= 3 && shared && parts <= FarOrder::Parts && parts <= 24 * n * 16)
+        sorted = order + d.visit / 6 % 8 * 2 + (tiles > 1);
+    far(rows, mode, parts, tally, tiles);
+    far_merge<<<n * 24, 128, 0, d.s>>>(part, HotParts + parts, gate, sink, out, sorted);
 }
 
 // Hot partials occupy the first HotParts slots of each row, distant ones
@@ -954,13 +1168,34 @@ void AttnScratch::screened_run(Device& d, KV kv, Position pos, int n, int parts,
             screened_pass(Arms[t - 2][0], Arms[t - 2][1], trial + t * MaxCheck * Q);
         int trials = Trials;
         if (far && kv.far0) {
-            auto counts = census + 8 * 8 * Tallies + 8 * 7 + 8 * AllTrials + visit * FarTrials * 3;
-            for (int t = 0; t < FarTrials; t++)
-                far_run(d, kv, pos, n, parts, tiles, FarArms[t][0], FarArms[t][1], int(FarArms[t][2]),
-                        int(FarArms[t][3]), trial + (Trials + t) * MaxCheck * Q, counts + 3 * t);
-            trials = AllTrials;
+            auto& arms = far_arms();
+            int count = int(arms.size());
+            auto counts = census + 8 * 8 * Tallies + 8 * 7 + 8 * all_trials() + visit * count * 3;
+            for (int t = 0; t < count; t++) {
+                KV view = kv;
+                if (arms[t].hot) view.hot = std::max(kv.hot, arms[t].hot);
+                far_run(d, view, pos, n, parts, tiles, arms[t].t1, arms[t].t2, arms[t].flags, arms[t].bits,
+                        trial + (Trials + t) * MaxCheck * Q, counts + 3 * t);
+            }
+            // The last arm left its rotated queries and hot maxima. Refill
+            // the latter for this cache's window before counting blocks.
+            far_run(d, kv, pos, n, parts, tiles, far_t1, far_t2, far_k1, far_screen, attended, nullptr);
+            int width = HotParts + (tiles > 1 ? setting("GB10_FAR_PARTS2", 192) : parts);
+            // Extents change only when the frontier moves. The host position
+            // is current here: the census runs eagerly.
+            static int seen[8] = {};
+            int limit = kv.frontier(pos.host);
+            size_t blocks = size_t(kv.capacity / 1024) * 8;
+            if (seen[visit] != limit && limit > 1024)
+                far_extents<<<dim3(limit / 1024 - 1, 8), 128, 0, d.s>>>(
+                    static_cast<const Byte*>(kv.keys), kv.capacity, extents + visit * blocks * Extents);
+            seen[visit] = limit;
+            far_blocks<<<dim3(div_up(tiles * kv.capacity / 1024, 4), 8), 128, 0, d.s>>>(
+                q, qf, kv, pos, n, width, part, sink, tiles, far_t1, extents + visit * blocks * Extents,
+                census + 8 * 8 * Tallies + 8 * 7 + 8 * all_trials() + 8 * count * 3 + visit * 8);
+            trials = all_trials();
         }
-        auto sums = reinterpret_cast<double*>(census + 8 * 8 * Tallies + 8 * 7) + visit * AllTrials;
+        auto sums = reinterpret_cast<double*>(census + 8 * 8 * Tallies + 8 * 7) + visit * all_trials();
         deviation<<<n * 24, 128, 0, d.s>>>(trial, trials, n, sums);
     }
     screened_pass(refine, skip, attended);
@@ -975,7 +1210,7 @@ void AttnScratch::screened_run(Device& d, KV kv, Position pos, int n, int parts,
     cudaStreamCaptureStatus status;
     GPU(cudaStreamIsCapturing(d.s, &status));
     if (++calls % 64 || status != cudaStreamCaptureStatusNone) return;
-    std::vector<unsigned long long> host(Diagnostics);
+    std::vector<unsigned long long> host(diagnostics());
     GPU(cudaMemcpyAsync(host.data(), census, host.size() * 8, cudaMemcpyDeviceToHost, d.s));
     d.sync();
     auto path = std::getenv("GB10_SCREEN_CENSUS");
@@ -998,28 +1233,43 @@ void AttnScratch::screened_run(Device& d, KV kv, Position pos, int n, int parts,
     fprintf(f, "# error visit fp8norm packed, then (refine,skip)");
     for (auto& arm : Arms) fprintf(f, " %g,%g", arm[0], arm[1]);
     fprintf(f, ", then far (t1,t2,k1,screen)");
-    for (auto& arm : FarArms) fprintf(f, " %g,%g,%g,%g", arm[0], arm[1], arm[2], arm[3]);
+    for (auto& a : far_arms()) {
+        fprintf(f, " %g,%g,%d,%d", a.t1, a.t2, a.flags, a.bits);
+        if (a.hot) fprintf(f, ",%d", a.hot);
+    }
     fprintf(f, " (sums of squares over rows)\n");
     for (int v = 0; v < 8; v++) {
         fprintf(f, "error %d", v);
-        for (int k = 0; k < AllTrials; k++) fprintf(f, " %.6g", shares[56 + v * AllTrials + k]);
+        for (int k = 0; k < all_trials(); k++) fprintf(f, " %.6g", shares[56 + v * all_trials() + k]);
         fprintf(f, "\n");
     }
     fprintf(f, "# far visit arm tiles tier1 tier2 (warp-tile pairs)\n");
-    auto tiers = host.data() + 8 * 8 * Tallies + 8 * 7 + 8 * AllTrials;
+    int count = int(far_arms().size());
+    auto tiers = host.data() + 8 * 8 * Tallies + 8 * 7 + 8 * all_trials();
     for (int v = 0; v < 8; v++)
-        for (int t = 0; t < FarTrials; t++)
-            fprintf(f, "far %d %d %llu %llu %llu\n", v, t, tiers[(v * FarTrials + t) * 3],
-                    tiers[(v * FarTrials + t) * 3 + 1], tiers[(v * FarTrials + t) * 3 + 2]);
+        for (int t = 0; t < count; t++) {
+            auto p = tiers + (v * count + t) * 3;
+            fprintf(f, "far %d %d %llu %llu %llu\n", v, t, p[0], p[1], p[2]);
+        }
+    fprintf(f, "# blocks visit pairs (warp, 1,024 positions), pairs without a tier-1 tile, tier-1 tiles, "
+               "pairs a radius proves cold, pairs the best of three bounds proves cold, "
+               "mean nats above the tier-1 threshold of the scores, the best bound and the radius\n");
+    auto blocks = tiers + 8 * count * 3;
+    for (int v = 0; v < 8; v++, blocks += 8) {
+        auto sums = reinterpret_cast<const double*>(blocks + 5);
+        double n = std::max(1., double(blocks[0]));
+        fprintf(f, "blocks %d %llu %llu %llu %llu %llu %.2f %.2f %.2f\n", v, blocks[0], blocks[1], blocks[2],
+                blocks[3], blocks[4], sums[0] / n, sums[1] / n, sums[2] / n);
+    }
     fclose(f);
 }
 
-void AttnScratch::run(Device& d, KV kv, const B* rel, Position pos, int n) {
+void AttnScratch::run(Device& d, KV kv, const B* rel, Position pos, int n, bool biased) {
     static int fuse = setting("GB10_RELATIVE", 0);
     bool local = fuse && !kv.global && !kv.wide && n > 256;
     if (local)
         relative_layout<<<64, 256, 0, d.s>>>(rel, bias);
-    else {
+    else if (!biased) {
         float alpha = 1.f, beta = 0.f;
         GPU(cublasGemmEx(d.blas, CUBLAS_OP_N, CUBLAS_OP_N, 1024, n * 24, 16, &alpha, rel, CUDA_R_16BF, 1024,
                          r, CUDA_R_16BF, 16, &beta, bias, CUDA_R_16BF, 1024, CUBLAS_COMPUTE_32F,
@@ -1039,15 +1289,27 @@ void AttnScratch::run(Device& d, KV kv, const B* rel, Position pos, int n) {
     } else {                                                                                               \
         CALL(w, g, true);                                                                                  \
     }
-    if (local) {
+    if (local && fill_window()) {
+        staged_window<false, 4, 4>
+            <<<grid, 128, 0, d.s>>>(q, bias, kv, pos, n, part, gate, sink, attended, r);
+    } else if (local) {
         scan<false, false, false, 0, false, false, true>
             <<<grid, 128, 0, d.s>>>(q, bias, kv, pos, n, parts, part, gate, sink, attended, 0, false, 0, r);
     } else if (kv.global) {
         if (kv.wide) {
             WHICH(true, true)
         } else if (kv.fill && parts == 1 && kv.distant(pos) > 0) {
-            (fill_skip() ? distant_pages<true> : distant_pages<false>)<<<grid, 128, 0, d.s>>>(
-                q, kv, kv.distant(pos) / 32, n, part);
+            const int far_pages = kv.distant(pos) / 32;
+            if (fill_ring())
+                staged_pages<8, 6><<<dim3(div_up(tiles, 8), 8), 256, 0, d.s>>>(q, kv, far_pages, n, part);
+            else
+                (fill_skip() ? distant_pages<true>
+                             : distant_pages<false>)<<<grid, 128, 0, d.s>>>(q, kv, far_pages, n, part);
+            if (fill_window()) {
+                staged_window<true, 4, 4>
+                    <<<grid, 128, 0, d.s>>>(q, bias, kv, pos, n, part, gate, sink, attended, r);
+                return;
+            }
             scan<false, true, false, false, true>
                 <<<grid, 128, 0, d.s>>>(q, bias, kv, pos, n, parts, part, gate, sink, attended, 0);
         } else if (parts > 1 && n <= MaxCheck && screens(kv, pos.host)) {

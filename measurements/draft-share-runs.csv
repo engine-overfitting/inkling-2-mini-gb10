@@ -1,0 +1,25 @@
+run,length,comparison,key_value_read,profile,draft_kernels,replies,rounds,committed_per_round,rows_per_round,draft_ms,verify_ms,tok_s,ids_digest,load_before,load_after,pauses,engine_sha256
+val-dec24-share-4096-base1,4096,separate builds,separate,overfitting,captured,24,2085,2.935,4.24,2.207,28.551,95.42,c06ed19746,3.03,1.81,0,a545df10c1945ba4
+val-dec24-share-4096-new1,4096,separate builds,shared,overfitting,captured,24,2085,2.935,4.24,2.157,28.587,95.46,c06ed19746,1.81,1.25,0,88bc2e6a97baa3da
+val-dec24-share-4096-new2,4096,separate builds,shared,overfitting,captured,24,2085,2.935,4.24,2.191,28.930,94.31,c06ed19746,1.25,1.63,0,88bc2e6a97baa3da
+val-dec24-share-4096-base2,4096,separate builds,separate,overfitting,captured,24,2085,2.935,4.24,2.242,28.831,94.45,c06ed19746,1.63,1.40,0,a545df10c1945ba4
+val-dec24-share-245760-base1,245760,separate builds,separate,overfitting,captured,8,624,3.269,5.42,2.278,40.012,77.30,2937d51434,1.13,1.78,0,a545df10c1945ba4
+val-dec24-share-245760-new1,245760,separate builds,shared,overfitting,captured,8,624,3.269,5.42,2.258,40.338,76.74,2937d51434,1.78,1.72,0,88bc2e6a97baa3da
+val-dec24-share-245760-new2,245760,separate builds,shared,overfitting,captured,8,624,3.269,5.42,2.245,40.062,77.27,2937d51434,1.72,1.52,0,88bc2e6a97baa3da
+val-dec24-share-245760-base2,245760,separate builds,separate,overfitting,captured,8,624,3.269,5.42,2.284,39.991,77.33,2937d51434,1.52,1.63,0,a545df10c1945ba4
+val-dec24-share-1046000-base1,1046000,separate builds,separate,overfitting,captured,8,663,3.077,4.80,2.337,51.889,56.74,18cd042bd3,1.63,1.56,0,a545df10c1945ba4
+val-dec24-share-1046000-new1,1046000,separate builds,shared,overfitting,captured,8,663,3.077,4.80,2.323,52.021,56.62,18cd042bd3,1.56,1.51,0,88bc2e6a97baa3da
+val-dec24-share-1046000-new2,1046000,separate builds,shared,overfitting,captured,8,663,3.077,4.80,2.295,51.925,56.75,18cd042bd3,1.51,1.67,0,88bc2e6a97baa3da
+val-dec24-share-1046000-base2,1046000,separate builds,separate,overfitting,captured,8,663,3.077,4.80,2.351,51.950,56.66,18cd042bd3,1.67,1.95,0,a545df10c1945ba4
+val-dec24-phase-4096-p1a,4096,alternating rounds,alternating,overfitting,captured,8,669,3.049,4.43,2.190,29.224,97.06,4732909ee7,1.66,1.43,,
+val-dec24-phase-4096-p2a,4096,alternating rounds,alternating,overfitting,captured,8,669,3.049,4.43,2.197,29.209,97.09,4732909ee7,1.43,1.28,,
+val-dec24-phase-4096-p2b,4096,alternating rounds,alternating,overfitting,captured,8,669,3.049,4.43,2.197,29.169,97.21,4732909ee7,1.28,1.18,,
+val-dec24-phase-4096-p1b,4096,alternating rounds,alternating,overfitting,captured,8,669,3.049,4.43,2.197,29.211,97.08,4732909ee7,1.18,1.59,,
+val-dec24-phase-245760-p1a,245760,alternating rounds,alternating,overfitting,captured,8,624,3.269,5.42,2.283,40.008,77.30,2937d51434,0.92,1.01,,
+val-dec24-phase-245760-p2a,245760,alternating rounds,alternating,overfitting,captured,8,624,3.269,5.42,2.264,40.049,77.26,2937d51434,1.01,1.35,,
+val-dec24-phase-1046000-p1a,1046000,alternating rounds,alternating,overfitting,captured,8,663,3.077,4.80,2.329,51.962,56.67,18cd042bd3,1.35,1.44,,
+val-dec24-phase-1046000-p2a,1046000,alternating rounds,alternating,overfitting,captured,8,663,3.077,4.80,2.323,52.018,56.62,18cd042bd3,1.44,1.52,,
+val-dec24-q5-4096-old1,4096,q5,separate,q5,separate,8,697,2.927,4.22,2.856,27.683,95.83,799c527dd2,1.99,2.05,0,88bc2e6a97baa3da
+val-dec24-q5-4096-new1,4096,q5,shared,q5,captured,8,676,3.018,4.34,2.116,27.991,100.23,ef74992301,2.05,2.10,0,88bc2e6a97baa3da
+val-dec24-q5-4096-new2,4096,q5,shared,q5,captured,8,676,3.018,4.34,2.152,28.046,99.92,ef74992301,2.10,2.12,0,88bc2e6a97baa3da
+val-dec24-q5-4096-old2,4096,q5,separate,q5,separate,8,697,2.927,4.22,2.833,27.646,96.02,799c527dd2,2.12,2.14,0,88bc2e6a97baa3da

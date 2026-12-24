@@ -5,9 +5,7 @@ namespace {
 
 // One warp groups the biased, sigmoid router scores by token. Normalize
 // only the eight winning un-biased scores. Ties go to the lower expert.
-__global__ void select8(const float* logits, const float* bias, int* ids, float* gamma) {
-    ready();
-    int t = blockIdx.x;
+DEV void select_row(const float* logits, const float* bias, int* ids, float* gamma, int t) {
     float v[4], score[4];
 #pragma unroll
     for (int j = 0; j < 4; j++) {
@@ -41,11 +39,14 @@ __global__ void select8(const float* logits, const float* bias, int* ids, float*
     if (lane() < 8) gamma[t * 8 + lane()] = p * (8.f / mass);
 }
 
+__global__ void select8(const float* logits, const float* bias, int* ids, float* gamma) {
+    ready();
+    select_row(logits, bias, ids, gamma, blockIdx.x);
+}
+
 // Route r = 8 * token + rank. Indexing output by r avoids a scatter
 // after each matmul and keeps the final sum in the router's rank order.
-template <int Width>
-__global__ void group_routes(const int* ids, int* jobs, int* perm, int count, int* traffic) {
-    ready();
+template <int Width> DEV void group_rows(const int* ids, int* jobs, int* perm, int count, int* traffic) {
     __shared__ int sizes[128], njobs;
     if (threadIdx.x < 128) sizes[threadIdx.x] = 0;
     if (!threadIdx.x) njobs = 0;
@@ -72,6 +73,12 @@ __global__ void group_routes(const int* ids, int* jobs, int* perm, int count, in
         jobs[0] = njobs;
         if (traffic) *traffic = njobs;
     }
+}
+
+template <int Width>
+__global__ void group_routes(const int* ids, int* jobs, int* perm, int count, int* traffic) {
+    ready();
+    group_rows<Width>(ids, jobs, perm, count, traffic);
 }
 
 DEV float swiglu(B a, B b, float scale) {
@@ -114,10 +121,9 @@ DEV Bucket candidate(const float (&x)[16], float step, float inv_scale, float ou
 // Two candidate FP4 scales per 16 channels. The selected quantization
 // minimizes L1 residual in the original units of this activation row.
 template <bool Down>
-__global__ void encode4(const B* x, const float* gamma, float* maxima, Byte* a, Byte* scales) {
-    ready();
+DEV void encode_row4(const B* x, const float* gamma, float* maxima, Byte* a, Byte* scales, int r) {
     constexpr int C = Down ? I : D;
-    int r = blockIdx.x, i = threadIdx.x;
+    int i = threadIdx.x;
     float data[16] = {}, m = 0;
     if (i < C / 16) {
         const B* p = x + (r * C + i * 16) * (Down ? 2 : 1);
@@ -140,10 +146,36 @@ __global__ void encode4(const B* x, const float* gamma, float* maxima, Byte* a, 
     reinterpret_cast<uint2*>(a)[r * (C / 16) + i] = best.bits;
 }
 
-template <bool Down> __global__ void encode8(const B* x, const float* gamma, Byte* a, Byte* scales) {
+template <bool Down>
+__global__ void encode4(const B* x, const float* gamma, float* maxima, Byte* a, Byte* scales) {
     ready();
+    encode_row4<Down>(x, gamma, maxima, a, scales, blockIdx.x);
+}
+
+template <bool Down, bool Ahead = false>
+DEV void encode_row8(const B* x, const float* gamma, Byte* a, Byte* scales, int r) {
     constexpr int C = Down ? I : D;
-    int r = blockIdx.x;
+    if constexpr (Ahead) {
+        // The loop below for 256 threads, with every load before the first store.
+        constexpr int N = div_up(C / 32, 8);
+        float y[N];
+#pragma unroll
+        for (int j = 0; j < N; j++) {
+            int block = warp() + 8 * j, idx = r * C + (block < C / 32 ? block : 0) * 32 + lane();
+            y[j] = Down ? swiglu(x[idx * 2], x[idx * 2 + 1], gamma[r]) : float(x[idx]);
+        }
+#pragma unroll
+        for (int j = 0; j < N; j++) {
+            int block = warp() + 8 * j, idx = r * C + block * 32 + lane();
+            if (block >= C / 32) break;
+            float m = warp_reduce<true>(fabsf(y[j]));
+            int e = min(254, int((__float_as_uint(m * (1.f / 448.f)) + 0x7fffff) >> 23));
+            if (!lane()) scales[idx / 32] = e;
+            float inv = e ? __frcp_rn(__int_as_float(e << 23)) : 0.f;
+            a[idx] = __nv_cvt_float_to_fp8(y[j] * inv, __NV_SATFINITE, __NV_E4M3);
+        }
+        return;
+    }
     for (int block = warp(); block < C / 32; block += blockDim.x / 32) {
         int idx = r * C + block * 32 + lane();
         float y = Down ? swiglu(x[idx * 2], x[idx * 2 + 1], gamma[r]) : float(x[idx]);
@@ -153,6 +185,37 @@ template <bool Down> __global__ void encode8(const B* x, const float* gamma, Byt
         float inv = e ? __frcp_rn(__int_as_float(e << 23)) : 0.f;
         a[idx] = __nv_cvt_float_to_fp8(y * inv, __NV_SATFINITE, __NV_E4M3);
     }
+}
+
+template <bool Down, bool Ahead = false>
+__global__ void encode8(const B* x, const float* gamma, Byte* a, Byte* scales) {
+    ready();
+    encode_row8<Down, Ahead>(x, gamma, a, scales, blockIdx.x);
+}
+
+// Selection, grouping and the input encoding of a short step in one launch.
+// The encoding reads nothing from the router, so blocks 1 to n encode
+// while block 0 selects (a warp per token) and groups. Block 0 lets the
+// expert products start once the job list they prefetch from is written.
+template <bool MX, int Width>
+__global__ void route(const float* logits, const float* bias, const B* x, const MoeScratch t, int n,
+                      int* traffic) {
+    asm volatile("griddepcontrol.wait;" ::: "memory");
+    if (blockIdx.x) {
+        asm volatile("griddepcontrol.launch_dependents;" ::: "memory");
+        if constexpr (MX)
+            encode_row8<false>(x, t.gamma, t.a, t.sc, blockIdx.x - 1);
+        else
+            encode_row4<false>(x, t.gamma, t.max, t.a, t.sc, blockIdx.x - 1);
+        return;
+    }
+    for (int row = warp(); row < n; row += blockDim.x / 32) select_row(logits, bias, t.ids, t.gamma, row);
+    __threadfence();
+    __syncthreads();
+    group_rows<Width>(t.ids, t.groups, t.perm, n * 8, traffic);
+    __threadfence();
+    __syncthreads();
+    asm volatile("griddepcontrol.launch_dependents;" ::: "memory");
 }
 
 // Repack each 512-byte MMA tile once, in register order. The scale rail
@@ -186,7 +249,8 @@ inline bool prompt_tiles() {
 template <bool MX, bool Down, int Width, int Packed = 0>
 __global__ void multiply(Matrix w, const int* jobs, const int* perm, const Byte* __restrict__ a,
                          const Byte* __restrict__ scales, const float* __restrict__ maxima,
-                         B* __restrict__ out, unsigned warmth = 0, bool swap = false) {
+                         B* __restrict__ out, unsigned warmth = 0, bool swap = false,
+                         const Beacon beacon = {}) {
     // swap: blockIdx.x walks the jobs and blockIdx.y the tile groups, so
     // neighbouring blocks stream different experts. Each warp still owns
     // one output tile and the same k order.
@@ -210,8 +274,8 @@ __global__ void multiply(Matrix w, const int* jobs, const int* perm, const Byte*
                 warm(w.scale + first * 16, Steps * 16, warmth / (Packed * 4));
             } else if constexpr (Packed) {
                 warm(w.w + first * 512, Steps * 512, warmth);
-                warm(w.narrow + size_t(e * (D / 16) + t) * (Steps - Steps / 4) * 16, (Steps - Steps / 4) * 64,
-                     warmth / 8);
+                warm(w.narrow + size_t(e * (D / 16) + t) * (Steps - Steps / 4) * 16,
+                     (Steps - Steps / 4) * 64, warmth / 8);
             } else {
                 warm(w.w + first * 512, Steps * 512, warmth);
                 warm(w.scale + first * 16 * sizeof(Scale), Steps * 16 * sizeof(Scale),
@@ -287,6 +351,8 @@ __global__ void multiply(Matrix w, const int* jobs, const int* perm, const Byte*
             }
         }
     }
+    // Counted back from the last block that has a job.
+    if constexpr (Down && Width == 8) beacon.light((jobs[0] - idx) * gridDim.x - 1 - blockIdx.x);
 }
 
 __global__ void sum8(const B* __restrict__ x, B* __restrict__ y) {
@@ -298,38 +364,65 @@ __global__ void sum8(const B* __restrict__ x, B* __restrict__ y) {
     y[t * D + f] = B(sum);
 }
 
+inline bool fuse_routes(const Device& d, int n) {
+    return (fusion() & FuseRoutes) && n <= MaxCheck && d.trace.empty();
+}
+
 template <bool MX, int Width, int Packed = 0>
 void execute(Device& d, const Experts& w, B* x, B* y, int n, MoeScratch& tmp) {
     auto& t = tmp;
     // Bytes of each warp's expert tile stream to request before ready().
+    // The up stream is twice as long and gains from a deeper request, but
+    // only while few warps are resident (GB10_UP_BLOCKS).
     static const unsigned warmth = setting("GB10_WARM_EXPERTS", 0);
+    static const unsigned warmth_up = setting("GB10_WARM_UP", warmth);
     // Warps per block and grid order of the short-row expert products.
     static const int warps = setting("GB10_EXPERT_WARPS", 4);
     static const bool swap = setting("GB10_EXPERT_SWAP", 0) != 0;
+    // Blocks per SM of the two products of a verification round.
+    static const int limits[2] = {occupancy("GB10_UP_BLOCKS"), occupancy("GB10_DOWN_BLOCKS")};
+    static const bool allowed = allow_shared(multiply<MX, false, Width, Packed>, limits[0]) &&
+                                allow_shared(multiply<MX, true, Width, Packed>, limits[1]);
+    (void)allowed;
+    const int room[2] = {n <= MaxCheck ? limits[0] : 0, n <= MaxCheck ? limits[1] : 0};
     if (warps != 2 && warps != 4 && warps != 8) throw std::runtime_error("GB10_EXPERT_WARPS: 2, 4 or 8");
-    group_routes<Width>
-        <<<1, 256, 0, d.s>>>(t.ids, t.groups, t.perm, n * 8, t.traffic ? t.traffic + d.visit : nullptr);
+    int* traffic = t.traffic ? t.traffic + d.visit : nullptr;
+    const bool fused = fuse_routes(d, n);
+    const bool pieces = Width == 32 && prompt_tiles() && prompt_pieces();
+    if (pieces)
+        group_routes<PieceRows><<<1, 256, 0, d.s>>>(t.ids, t.groups, t.perm, n * 8, traffic);
+    else if (fused)
+        route<MX, Width><<<n + 1, 256, 0, d.s>>>(t.gate, w.bias, x, t, n, traffic);
+    else
+        group_routes<Width><<<1, 256, 0, d.s>>>(t.ids, t.groups, t.perm, n * 8, traffic);
     int njobs = std::min(n * 8, 128 + 8 * n / Width);
     dim3 order = swap ? dim3(njobs, D / 16 / warps) : dim3(D / 16 / warps, njobs);
-    if (MX)
-        encode8<false><<<n, 256, 0, d.s>>>(x, t.gamma, t.a, t.sc);
+    const bool ahead = (fusion() & EncodeAhead) && n <= MaxCheck;
+    if (fused) {
+    } else if (MX)
+        (ahead ? encode8<false, true> : encode8<false>)<<<n, 256, 0, d.s>>>(x, t.gamma, t.a, t.sc);
     else
         encode4<false><<<n, 160, 0, d.s>>>(x, t.gamma, t.max, t.a, t.sc);
+    if (pieces) {
+        piece_products<MX>(d, w, t, n);
+        sum8<<<dim3(D / 256, n), 256, 0, d.s>>>(t.out, y);
+        return;
+    }
     bool reuse = Width == 32 && prompt_tiles();
     if (reuse)
         prompt_mul<MX, false, 32, 3, false>(d, w.up, t, t.gu, {}, njobs, MX ? 2 : 4);
     else
-        multiply<MX, false, Width, Packed>
-            <<<order, 32 * warps, 0, d.s>>>(w.up, t.groups, t.perm, t.a, t.sc, t.max, t.gu, warmth, swap);
+        multiply<MX, false, Width, Packed><<<order, 32 * warps, room[0], d.s>>>(
+            w.up, t.groups, t.perm, t.a, t.sc, t.max, t.gu, warmth_up, swap);
     if (MX)
-        encode8<true><<<8 * n, 256, 0, d.s>>>(t.gu, t.gamma, t.a, t.sc);
+        (ahead ? encode8<true, true> : encode8<true>)<<<8 * n, 256, 0, d.s>>>(t.gu, t.gamma, t.a, t.sc);
     else
         encode4<true><<<8 * n, 96, 0, d.s>>>(t.gu, t.gamma, t.max, t.a, t.sc);
     if (reuse)
         prompt_mul<MX, true, 32, 3, false>(d, w.down, t, t.out, {}, njobs, MX ? 2 : 4);
     else
-        multiply<MX, true, Width, Packed>
-            <<<order, 32 * warps, 0, d.s>>>(w.down, t.groups, t.perm, t.a, t.sc, t.max, t.out, warmth, swap);
+        multiply<MX, true, Width, Packed><<<order, 32 * warps, room[1], d.s>>>(
+            w.down, t.groups, t.perm, t.a, t.sc, t.max, t.out, warmth, swap, t.beacon);
     sum8<<<dim3(D / 256, n), 256, 0, d.s>>>(t.out, y);
 }
 } // namespace
@@ -364,12 +457,19 @@ MoeScratch::MoeScratch(Pool& p) {
     perm = p.get<int>(MaxRows * 128);
     a = p.get<Byte>(MaxRows * 8 * I);
     sc = p.get<Byte>(MaxRows * 8 * I / 16);
+    if (prompt_pieces()) {
+        max2 = p.get<float>(MaxRows * 8);
+        a2 = p.get<Byte>(MaxRows * 8 * I);
+        sc2 = p.get<Byte>(MaxRows * 8 * I / 16);
+    }
 }
 
 void MoeScratch::run(Device& d, const Experts& w, B* x, B* y, int n) {
-    Linear{w.router, 128, D}.run(d, x, n, gate, true);
+    Linear router{w.router, 128, D};
+    router.plane = w.router_plane;
+    router.run(d, x, n, gate, true);
     d.probe("router_logits", gate, n * 128);
-    select8<<<n, 32, 0, d.s>>>(gate, w.bias, ids, gamma);
+    if (!fuse_routes(d, n)) select8<<<n, 32, 0, d.s>>>(gate, w.bias, ids, gamma);
     d.probe("experts", ids, n * 8);
     d.probe("expert_weights", gamma, n * 8);
     if (w.mx) {

@@ -109,12 +109,14 @@ DEV void finish(int tile, float* c, const float* scale, Out* y, int m, int n) {
 }
 
 template <class Out, int Bits, int Splits>
-__global__ void compact_single(Linear op, const B* x, Out* y, int m, int stride, unsigned warmth) {
+__global__ void compact_single(Linear op, const B* x, Out* y, int m, int stride, unsigned warmth,
+                               const Beacon beacon) {
     warm_tile<Bits>(op, blockIdx.x, warmth);
     ready();
     float c[4] = {};
     compact_dot<Bits, Splits>(op, blockIdx.x, x, m, stride, c);
     finish<Out, false, Splits>(blockIdx.x, c, nullptr, y, m, op.n);
+    if (!blockIdx.y) beacon.light(blockIdx.x);
 }
 
 // For a short preset of rows, even 3072 output features give only
@@ -165,6 +167,7 @@ struct List {
     int offsets[8];
     int count;
     unsigned warmth;
+    Beacon beacon;
 };
 
 template <int Bits, int Splits> __global__ void many(const __grid_constant__ List list, int m) {
@@ -184,16 +187,25 @@ template <int Bits, int Splits> __global__ void many(const __grid_constant__ Lis
     } else
         fragment_k<B, Bits == 8, Splits, Bits == 12>(a.op.pack, a.op.scale, a.x, a.y, m, a.op.n, D, D, tile,
                                                      a.op.plane);
+    if (!blockIdx.y) list.beacon.light(blockIdx.x);
 }
 
 // Small output layers need finer parallelism than a tensor-core tile.
 // Stream a single row across a block, sharing weights across queries.
-template <class T> DEV void row_products(const B* w, const B* x, T* out, int m, int n, int k, int stride) {
+// With planes, 256 neighbouring weights of a row form one tile of planes.cuh.
+template <class T, bool Planes = false>
+DEV void row_products(const B* w, const B* x, T* out, int m, int n, int k, int stride,
+                      const U* codes = nullptr) {
     int r = blockIdx.x;
     int first = blockIdx.y * 8;
     float acc[8] = {};
     for (int u = threadIdx.x; u < k / 8; u += blockDim.x) {
-        uint4 a = reinterpret_cast<const uint4*>(w + r * k)[u];
+        uint4 a;
+        if constexpr (Planes) {
+            int tile = (r * (k / 8) + u) / 32;
+            a = thin_value(thin_load(codes, tile, n * (k / 256)), reinterpret_cast<const uint4*>(w), tile);
+        } else
+            a = reinterpret_cast<const uint4*>(w + r * k)[u];
 #pragma unroll
         for (int i = 0; i < 8; i++) {
             if (first + i < m) {
@@ -230,18 +242,40 @@ __global__ void few_rows(const B* w, const B* x, T* out, int m, int n, int k, in
     row_products(w, x, out, m, n, k, stride);
 }
 
+DEV void warm_planes(const U* codes, int r, int n, int k, unsigned warmth) {
+    int tiles = k / 256;
+    warm(codes + r * tiles * 96, tiles * 384, warmth);
+    warm(codes + n * tiles * 96 + r * tiles, tiles * 4, warmth);
+}
+
+template <class T>
+__global__ void few_rows(const B* w, const U* codes, const B* x, T* out, int m, int n, int k, int stride,
+                         unsigned warmth) {
+    if (!threadIdx.x && !blockIdx.y) warm_planes(codes, blockIdx.x, n, k, warmth);
+    ready();
+    row_products<T, true>(w, x, out, m, n, k, stride, codes);
+}
+
 // Three BF16 products of one shape in one launch. Stream j is the single
 // launch for product j, block for block.
 struct Rows3 {
     const B *w[3], *x[3];
     B* y[3];
+    const U* codes[3];
 };
 
-__global__ void few_rows3(const __grid_constant__ Rows3 p, int m, int n, int k, int stride, unsigned warmth) {
+template <bool Planes>
+__global__ void few_rows3(const __grid_constant__ Rows3 p, int m, int n, int k, int stride,
+                          unsigned warmth) {
     int j = blockIdx.z;
-    if (!threadIdx.x && !blockIdx.y) warm(p.w[j] + size_t(blockIdx.x) * k, k * 2, warmth);
+    if (!threadIdx.x && !blockIdx.y) {
+        if (Planes)
+            warm_planes(p.codes[j], blockIdx.x, n, k, warmth);
+        else
+            warm(p.w[j] + size_t(blockIdx.x) * k, k * 2, warmth);
+    }
     ready();
-    row_products(p.w[j], p.x[j], p.y[j], m, n, k, stride);
+    row_products<B, Planes>(p.w[j], p.x[j], p.y[j], m, n, k, stride, p.codes[j]);
 }
 
 // Bytes of each dense weight tile (or BF16 row) to request before ready().
@@ -250,7 +284,13 @@ inline unsigned warmth() {
     return bytes;
 }
 
-template <class Out> void small(Device& d, const Linear& l, const B* x, int m, Out* y, int stride) {
+template <class Out>
+void small(Device& d, const Linear& l, const B* x, int m, Out* y, int stride, const Beacon& beacon) {
+    if (!l.pack && l.plane) {
+        few_rows<<<dim3(l.n, div_up(m, 8)), 256, 0, d.s>>>(l.weight, l.plane, x, y, m, l.n, l.k, stride,
+                                                           warmth());
+        return;
+    }
     if (!l.pack) {
         few_rows<<<dim3(l.n, div_up(m, 8)), 256, 0, d.s>>>(l.weight, x, y, m, l.n, l.k, stride, warmth());
         return;
@@ -279,11 +319,11 @@ template <class Out> void small(Device& d, const Linear& l, const B* x, int m, O
         int group = l.n > 8192 ? 2 : (splits == 4 ? 4 : 8);
 #define COMPACT(P)                                                                                         \
     if (l.bits == 4)                                                                                       \
-        compact_single<Out, 4, P><<<grid, 32 * P, 0, d.s>>>(l, x, y, m, stride, warmth());                \
+        compact_single<Out, 4, P><<<grid, 32 * P, 0, d.s>>>(l, x, y, m, stride, warmth(), beacon);         \
     else if (l.bits == 5)                                                                                  \
-        compact_single<Out, 5, P><<<grid, 32 * P, 0, d.s>>>(l, x, y, m, stride, warmth());                \
+        compact_single<Out, 5, P><<<grid, 32 * P, 0, d.s>>>(l, x, y, m, stride, warmth(), beacon);         \
     else                                                                                                   \
-        compact_single<Out, 6, P><<<grid, 32 * P, 0, d.s>>>(l, x, y, m, stride, warmth())
+        compact_single<Out, 6, P><<<grid, 32 * P, 0, d.s>>>(l, x, y, m, stride, warmth(), beacon)
         if (group == 2) {
             COMPACT(2);
         } else if (group == 4) {
@@ -375,6 +415,15 @@ void Linear::prepare(Device& d, int format) {
     }
 }
 
+void Linear::thin(Device& d) {
+    int tiles = n * (k / 16) / 16;
+    if (n % 16 || k % 64 || tiles % 4) throw std::runtime_error("no planes for this shape");
+    auto dest = d.pool.get<U>(size_t(tiles) * 97);
+    auto source = pack ? static_cast<const void*>(pack) : weight;
+    pack_plane<<<tiles / 4, 128, 0, d.s>>>(static_cast<const uint4*>(source), dest);
+    plane = dest;
+}
+
 bool rows3(Device& d, const Linear* const* ops, const B* const* x, B* const* y, int m) {
     const Linear& a = *ops[0];
     for (int j = 0; j < 3; j++) {
@@ -382,18 +431,22 @@ bool rows3(Device& d, const Linear* const* ops, const B* const* x, B* const* y, 
         if (b.pack || b.n != a.n || b.k != a.k || !(b.n <= 256 && b.k >= 256)) return false;
     }
     if (m > MaxCheck) return false;
-    Rows3 p{{ops[0]->weight, ops[1]->weight, ops[2]->weight}, {x[0], x[1], x[2]}, {y[0], y[1], y[2]}};
-    few_rows3<<<dim3(a.n, div_up(m, 8), 3), 256, 0, d.s>>>(p, m, a.n, a.k, a.k, warmth());
+    Rows3 p{{ops[0]->weight, ops[1]->weight, ops[2]->weight},
+            {x[0], x[1], x[2]},
+            {y[0], y[1], y[2]},
+            {ops[0]->plane, ops[1]->plane, ops[2]->plane}};
+    (a.plane ? few_rows3<true> : few_rows3<false>)<<<dim3(a.n, div_up(m, 8), 3), 256, 0, d.s>>>(
+        p, m, a.n, a.k, a.k, warmth());
     return true;
 }
 
-void Linear::run(Device& d, const B* x, int m, void* y, bool fp32, int stride) const {
+void Linear::run(Device& d, const B* x, int m, void* y, bool fp32, int stride, const Beacon* beacon) const {
     if (!stride) stride = k;
     if ((pack || (n <= 256 && k >= 256)) && m <= MaxCheck) {
         if (fp32)
-            small(d, *this, x, m, (float*)y, stride);
+            small(d, *this, x, m, (float*)y, stride, beacon ? *beacon : Beacon{});
         else
-            small(d, *this, x, m, (B*)y, stride);
+            small(d, *this, x, m, (B*)y, stride, beacon ? *beacon : Beacon{});
         return;
     }
     float one = 1.f, zero = 0.f;
@@ -402,7 +455,7 @@ void Linear::run(Device& d, const B* x, int m, void* y, bool fp32, int stride) c
                      CUBLAS_GEMM_DEFAULT));
 }
 
-void parallel(Device& d, int n, std::initializer_list<Product> products) {
+void parallel(Device& d, int n, std::initializer_list<Product> products, const Beacon& beacon) {
     static int split = setting("GB10_GROUP", 4);
     int bits = products.begin()->op.bits;
     bool fuse = split && n <= MaxCheck && products.size() <= 8;
@@ -414,6 +467,7 @@ void parallel(Device& d, int n, std::initializer_list<Product> products) {
     }
     List list{};
     list.warmth = warmth();
+    list.beacon = beacon;
     int tiles = 0;
     for (auto& p : products) {
         list.offsets[list.count] = tiles;

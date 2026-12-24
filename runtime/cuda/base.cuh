@@ -44,6 +44,14 @@ DEV void ready() {
     asm volatile("griddepcontrol.launch_dependents;" ::: "memory");
 }
 
+// ready() for the end of a block. A grid whose inputs were complete before
+// its predecessor passed ready() runs beside that predecessor. It still
+// waits for it before it finishes, so later grids see both.
+DEV void settled() {
+    asm volatile("griddepcontrol.wait;" ::: "memory");
+    asm volatile("griddepcontrol.launch_dependents;" ::: "memory");
+}
+
 // Ask L2 for up to `limit` bytes of immutable data from `p` on, rounded out
 // to 16-byte bounds. Issued before ready() it overlaps a weight stream with
 // a latency-bound predecessor. Nothing reads the result directly.
@@ -65,9 +73,50 @@ inline int setting(const char* name, int fallback) {
     return p ? std::stoi(p) : fallback;
 }
 
+// An unused shared memory request that limits how many blocks of a kernel
+// one SM holds at a time, and with it how many bytes the resident warps ask
+// L2 for at once (warm). 0 leaves the limit to the register file.
+inline int occupancy(const char* name, int fallback = 0) {
+    int blocks = setting(name, fallback);
+    if (blocks < 0 || blocks > 12) throw std::runtime_error(std::string(name) + ": 0 to 12");
+    // sm_121 has 100 KiB of shared memory per SM, at most 99 KiB per block.
+    return blocks ? std::min((100 * 1024 / blocks) & ~1023, 99 * 1024) : 0;
+}
+
+// Requests above 48 KiB need the kernel's consent before its first launch.
+template <class F> bool allow_shared(F* kernel, int bytes) {
+    if (bytes)
+        GPU(cudaFuncSetAttribute(reinterpret_cast<const void*>(kernel),
+                                 cudaFuncAttributeMaxDynamicSharedMemorySize, bytes));
+    return true;
+}
+
 inline int tighten() {
     static const int flags = setting("GB10_TIGHT", 0);
     return flags;
+}
+
+// Fused launches of the verification graph (GB10_FUSE, a bit mask; rows
+// up to MaxCheck). Each such kernel performs the products, sums, roundings
+// and reduction trees of the launches it replaces, in their order. Only the
+// number of launches and what may overlap changes.
+enum Fusion {
+    FuseAttended = 1, // attention-side convolution inside the MoE-side mix
+    FuseVisit = 2,    // block update, all mixes, messages and their norms
+    FuseBias = 4,     // query preparation with the relative-position product
+    FuseLate = 8,     // key and value preparation beside the query kernel
+    FuseRoutes = 16,  // select, group and encode in one launch
+    FuseGates = 32,   // gate kernel applies the blend, settle() normalizes
+    // The remaining bits leave the launches as they are.
+    ThinRows = 64,      // controller and router weights through 12-bit lossless planes
+    WarmOperands = 128, // mixes and query preparation request immutable operands early
+    EncodeAhead = 256,  // eight-bit encoders issue every load before their first store
+    EncodeDrained = 512 // the second encoder starts after the up product has drained
+};
+
+inline int fusion() {
+    static const int bits = setting("GB10_FUSE", 0);
+    return bits;
 }
 
 template <class T> __host__ __device__ constexpr T div_up(T x, T n) {
@@ -101,6 +150,10 @@ struct Device {
     int visit = 0;
 
     Device() {
+        // How the host waits for the device: cudaDeviceSchedule* flags,
+        // 0 auto, 1 spin, 2 yield, 4 block. Set before the first CUDA call.
+        int wait = setting("GB10_SYNC", 0);
+        if (wait) GPU(cudaSetDeviceFlags(wait));
         cudaDeviceProp p;
         GPU(cudaGetDeviceProperties(&p, 0));
         if (p.major != 12 || p.minor != 1) throw std::runtime_error("expected sm_121");
@@ -220,7 +273,27 @@ struct Linear {
     const B* group_scale = nullptr;
     const U* plane = nullptr;
     void prepare(Device& d, int format = 8);
-    void run(Device& d, const B* x, int m, void* y, bool fp32 = false, int stride = 0) const;
+    // Adds lossless planes of the weights, tile by tile in their present order.
+    void thin(Device& d);
+    void run(Device& d, const B* x, int m, void* y, bool fp32 = false, int stride = 0,
+             const struct Beacon* beacon = nullptr) const;
+};
+
+// Tells the herald (herald.cuh) how far a verification graph has come.
+struct Beacon {
+    int* progress = nullptr;
+    int stage = 0;
+    int at = 0; // the block that reports when it has finished
+
+    DEV void light(int block) const {
+        if (progress && block == at && !threadIdx.x) *const_cast<volatile int*>(progress) = stage;
+    }
+};
+
+// Immutable bytes that the herald requests.
+struct Span {
+    const Byte* p;
+    unsigned bytes;
 };
 
 struct Product {
@@ -229,7 +302,7 @@ struct Product {
     B* y;
 };
 
-void parallel(Device&, int, std::initializer_list<Product>);
+void parallel(Device&, int, std::initializer_list<Product>, const Beacon& beacon = {});
 // Three BF16 products of the same small shape in one launch, if they fit.
 bool rows3(Device&, const Linear* const* ops, const B* const* x, B* const* y, int m);
 
@@ -244,6 +317,7 @@ struct Experts {
     void prepare(Device&, Byte*);
     Matrix up, down;
     const B* router;
+    const U* router_plane = nullptr;
     const float* bias;
     bool mx;
     int transport = 0;
@@ -254,6 +328,11 @@ struct MoeScratch {
     float *gate, *gamma, *max;
     Byte *a, *sc;
     int *ids, *groups, *perm, *traffic;
+    // Inputs of the down products, apart from those of the up products when
+    // a prompt step encodes them in pieces (GB10_PROMPT_PIECES).
+    float* max2 = nullptr;
+    Byte *a2 = nullptr, *sc2 = nullptr;
+    Beacon beacon{}; // of the next down product
     MoeScratch(Pool&);
     void run(Device&, const Experts&, B*, B*, int);
 };
@@ -323,6 +402,17 @@ struct KV {
     __host__ __device__ int frontier(int pos) const { return pos >= hot ? ((pos - hot) & ~1023) : 0; }
 };
 
+// The (KV head, part) pairs of one visit, most bytes read in the previous
+// round first. Blocks start in launch order and a part near many rows' maxima
+// reads up to five times as much as others, so in plain order a few long
+// parts that start late leave the bus idle at the end of a call. The order
+// decides when a part is read, never what is added to what.
+struct alignas(16) FarOrder {
+    static constexpr int Parts = 192, Jobs = 8 * Parts;
+    unsigned short cost[Jobs], job[Jobs]; // read before in units of 32 bytes; launch order
+    int parts;                            // that `job` is a permutation for, 0 for none yet
+};
+
 struct AttnScratch {
     B *q, *r, *gate, *sink, *bias, *attended;
     float* part;
@@ -332,17 +422,22 @@ struct AttnScratch {
     float refine = 0, skip = 0;
     unsigned long long* census = nullptr;
     B* trial = nullptr;
+    float* extents = nullptr;
     // GB10_FAR: distant tiles through far.cuh, tiers at far_t1 / far_t2 nats.
     bool far = false;
     float far_t1 = 9.5, far_t2 = 5;
     int far_k1 = 1, far_screen = 2;
+    int far_ahead = 1, far_once = 0; // GB10_FAR_PIPE, GB10_FAR_SHARE
     __half* qf = nullptr;
+    FarOrder* order = nullptr; // GB10_FAR_ORDER: [global visit][one stripe, more]
     AttnScratch(Pool&);
-    void run(Device&, KV, const B*, Position, int);
+    // biased: the relative-position logits are already in bias.
+    void run(Device&, KV, const B*, Position, int, bool biased = false);
     void proposal(Device&, KV, int first, int pos, const B* x, B* output);
     void screened_run(Device&, KV, Position, int n, int parts, int tiles);
     void far_run(Device&, KV, Position, int n, int parts, int tiles, float t1, float t2, int k1, int screen,
                  B* out, unsigned long long* tally);
+
     // The split route runs only once distant tiles exist. Before that every
     // round takes the unscreened kernels, bit for bit. Decode graphs key on it.
     bool screens(const KV& kv, int pos) const {
@@ -381,7 +476,20 @@ struct Screen {
     int8_t* quant;
     float *scale, *offset;
     int* ids;
+    // Probability-ordered refinement (fit() allocates it).
+    static constexpr int MaxRefine = 32768;
+    // The tail that stays unrefined holds the largest underestimates of the
+    // proxy. Twice the expected offset brings its mass close to the true one.
+    static constexpr float TailLift = 2.f;
+    // Rows whose two-bit code leaves out the most energy, in descending order.
+    static constexpr int MaxPinned = 4096;
+    float *mean, *level = nullptr, *spread, *mass;
+    float4* query;
+    int *counts, *list, *pinned;
     void init(Device&, const B*);
+    void fit(Device&);
+    void estimate(Device&, const B*, int, float*, float lift = TailLift);
+    void refine_above(Device&, const B*, int, float*, float least, int cap, int pins = 0);
     void rank(Device&, const B*, int, float*, int);
     void shortlist(Device&, int, const float*, int);
     void polish(Device&, const B*, int, float*, int);

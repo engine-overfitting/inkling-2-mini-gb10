@@ -32,6 +32,26 @@ __global__ void pack_plane(const uint4* src, U* dst) {
     p[64 + lane()] = z;
 }
 
+// The words of one lane. A loop loads them for several tiles before the test
+// for an escape can stall it.
+struct Thin {
+    uint2 a;
+    U b, bias;
+};
+
+DEV Thin thin_load(const U* src, int tile, int tiles) {
+    auto p = src + tile * 96;
+    return {reinterpret_cast<const uint2*>(p)[lane()], p[64 + lane()], src[tiles * 96 + tile]};
+}
+
+DEV uint4 thin_value(const Thin& t, const uint4* canonical, int tile) {
+    if (t.bias == Escape) return canonical[tile * 32 + lane()];
+    constexpr U m = 0x87ff87ffu;
+    U d = ((t.a.x >> 11) & 0x000f000fu) | ((t.a.y >> 7) & 0x00f000f0u) | ((t.b >> 3) & 0x07000700u) |
+          ((t.b << 1) & 0x80008000u);
+    return {(t.a.x & m) + t.bias, (t.a.y & m) + t.bias, (t.b & m) + t.bias, d + t.bias};
+}
+
 DEV uint4 plane(const U* src, const Byte* canonical, int tile, int tiles) {
     U bias = src[tiles * 96 + tile];
     if (bias == Escape) return reinterpret_cast<const uint4*>(canonical)[tile * 32 + lane()];

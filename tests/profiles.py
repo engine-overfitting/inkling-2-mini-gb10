@@ -145,15 +145,46 @@ class Profiles(unittest.TestCase):
         self.assertNotIn("GB10_FAR", self.settings(GB10_PROFILE="fp8"))
         self.assertNotIn("GB10_FAR", self.settings(GB10_PROFILE="raw"))
         self.assertEqual(self.settings(GB10_FAR="0")["GB10_FAR"], "0")
+        # Beside the prefetch grid the smaller blocks of 3 take its gain away.
+        self.assertEqual(overfitting["GB10_FAR_SHARE"], "2")
+        self.assertEqual(overfitting["GB10_FAR_ORDER"], "1")
+        self.assertNotIn("GB10_FAR_SHARE", self.settings(GB10_PROFILE="q5"))
+        self.assertNotIn("GB10_FAR_ORDER", self.settings(GB10_PROFILE="q5"))
+        for value in ("0", "3"):
+            self.assertEqual(self.settings(GB10_FAR_SHARE=value)["GB10_FAR_SHARE"], value)
+        self.assertEqual(overfitting["GB10_HERALD"], "7")
+        self.assertNotIn("GB10_HERALD", self.settings(GB10_PROFILE="q5"))
+        self.assertEqual(self.settings(GB10_HERALD="0")["GB10_HERALD"], "0")
+        # Beside the grid the newer bits of GB10_FUSE gain nothing and bit 64 loses.
+        self.assertEqual(overfitting["GB10_FUSE"], "47")
+        for name in ("q5", "fp8", "bf16"):
+            self.assertEqual(self.settings(GB10_PROFILE=name)["GB10_FUSE"], "1007")
+        self.assertEqual(self.settings(GB10_FUSE="1007")["GB10_FUSE"], "1007")
+        # One read of the drafter's key and value weights per proposal.
+        self.assertEqual(overfitting["GB10_DRAFT_SHARE"], "1")
+        self.assertNotIn("GB10_DRAFT_SHARE", self.settings(GB10_PROFILE="q5"))
+        self.assertEqual(self.settings(GB10_DRAFT_SHARE="0")["GB10_DRAFT_SHARE"], "0")
         # Long-context proposal cutoffs come with the far view.
         self.assertEqual(overfitting["GB10_FLOOR"], "0.26")
         self.assertEqual(overfitting["GB10_SIXTH"], "0.50")
+        # The calibrated rule ends where those cutoffs begin.
+        self.assertEqual(overfitting["GB10_CALIBRATED"], "1")
+        self.assertEqual(overfitting["GB10_CALIBRATED_BELOW"], "280000")
         # GB10_STRIPE belongs to the scan kernels; the profile leaves it alone.
         self.assertNotIn("GB10_STRIPE", overfitting)
         for name in ("q5", "fp8", "raw"):
             self.assertNotIn("GB10_FLOOR", self.settings(GB10_PROFILE=name))
             self.assertNotIn("GB10_SIXTH", self.settings(GB10_PROFILE=name))
+            self.assertNotIn("GB10_CALIBRATED", self.settings(GB10_PROFILE=name))
+            self.assertNotIn("GB10_CALIBRATED_BELOW", self.settings(GB10_PROFILE=name))
         self.assertEqual(self.settings(GB10_SIXTH="0")["GB10_SIXTH"], "0")
+        # Prompt kernels: the ring for distant pages runs hotter and stays off.
+        self.assertEqual(overfitting["GB10_FILL_WINDOW"], "1")
+        self.assertEqual(overfitting["GB10_PROMPT_PIECES"], "32")
+        self.assertNotIn("GB10_FILL_RING", overfitting)
+        for name in ("q5", "fp8", "raw"):
+            self.assertNotIn("GB10_FILL_WINDOW", self.settings(GB10_PROFILE=name))
+            self.assertNotIn("GB10_PROMPT_PIECES", self.settings(GB10_PROFILE=name))
         bf16 = self.settings(GB10_PROFILE="bf16")
         self.assertEqual(bf16["GB10_BF16_KV"], "1")
         self.assertNotIn("GB10_GREEDY_SCREEN", bf16)
@@ -178,8 +209,18 @@ class Profiles(unittest.TestCase):
             # The distant-tile screen is an overfitting-only default (test_precision).
             env.pop("GB10_SCREEN_SKIP", None)
             env.pop("GB10_FAR", None)
+            env.pop("GB10_FAR_SHARE", None)
+            env.pop("GB10_HERALD", None)
+            env.pop("GB10_FUSE", None)
+            env.pop("GB10_FAR_ORDER", None)
+            env.pop("GB10_DRAFT_SHARE", None)
             env.pop("GB10_FLOOR", None)
             env.pop("GB10_SIXTH", None)
+            env.pop("GB10_CALIBRATED", None)
+            env.pop("GB10_CALIBRATED_BELOW", None)
+            # So are the prompt kernels measured with that profile only.
+            env.pop("GB10_FILL_WINDOW", None)
+            env.pop("GB10_PROMPT_PIECES", None)
             return env
 
         self.assertEqual(

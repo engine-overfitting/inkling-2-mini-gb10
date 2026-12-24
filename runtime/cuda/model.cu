@@ -3,6 +3,7 @@
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
+#include <sys/uio.h>
 #include <unistd.h>
 #include <future>
 #include <atomic>
@@ -11,6 +12,8 @@
 namespace {
 #include "blend.cuh"
 #include "pair.cuh"
+#include "fuse.cuh"
+#include "herald.cuh"
 
 struct File {
     int fd;
@@ -170,11 +173,23 @@ void Layer::init(Device& d, Weights& w, int index, Byte* tmp) {
                 control[j].gain.prepare(d, 16);
                 control[j].forget.prepare(d, 16);
             }
+            if (fusion() & ThinRows) {
+                control[j].down.thin(d);
+                if (control[j].gain.pack) {
+                    control[j].gain.thin(d);
+                    control[j].forget.thin(d);
+                }
+            }
         }
     }
     auto path = base + "mlp.";
     experts.router = w.at(path + "gate.weight", 128 * D);
     experts.bias = w.at<float>(path + "gate.bias", 128);
+    if (fusion() & ThinRows) {
+        Linear router{experts.router, 128, D};
+        router.thin(d);
+        experts.router_plane = router.plane;
+    }
     bool mx = experts.mx = index >= 20;
     for (int side = 0; side < 2; side++) {
         auto p = path + "experts." + (side ? "w2" : "w13") + "_weight";
@@ -206,7 +221,14 @@ Model::Model(const char* path, int cap)
     draft_keep = setting("GB10_DRAFT_SCREEN", 0);
     greedy_keep = setting("GB10_GREEDY_SCREEN", 0);
     polish = setting("GB10_HEAD_REFINE", 0);
-    if (draft_keep || greedy_keep || polish) index.init(d, head.weight);
+    head_screen = setting("GB10_HEAD_SCREEN", 0);
+    if (head_screen < 0) throw std::runtime_error("GB10_HEAD_SCREEN must not be negative");
+    head_pins = setting("GB10_HEAD_PINS", 0);
+    if (head_pins < 0 || head_pins > Screen::MaxPinned) throw std::runtime_error("invalid GB10_HEAD_PINS");
+    head_floor = setting("GB10_HEAD_FLOOR", 0);
+    if (head_floor < 0) throw std::runtime_error("GB10_HEAD_FLOOR must not be negative");
+    if (draft_keep || greedy_keep || polish || head_screen || head_floor) index.init(d, head.weight);
+    if (head_screen || head_floor) index.fit(d);
     if (flag("GB10_GUARD")) guard.init(d, head);
     // A single layer's W13 scratch is reused for all 48 reorders.
     {
@@ -229,7 +251,7 @@ Model::Model(const char* path, int cap)
     }
     constexpr int M = MaxRows * D;
     ids = p.get<int>(MaxRows);
-    position = p.get<int>(1);
+    position = p.get<int>(2);
     for (auto& b : blocks) b = p.get<B>(M);
     x = p.get<B>(3 * M);
     key = p.get<B>(MaxRows * K);
@@ -250,13 +272,119 @@ Model::Model(const char* path, int cap)
     taps = p.get<B>(Ring * 4 * D);
     logits = p.get<float>(MaxCheck * Padded);
     perturb = flag("GB10_PERTURB");
+    plan_herald();
     d.sync();
 }
 
-void Model::blend(const Layer& l, int index, const float* a, const float* b, B* out, int n) {
+static int layer_of(int visit) {
+    return visit < 6 ? visit : visit >= 42 ? visit - 24 : 6 + (visit - 6) % 12;
+}
+
+// What the herald requests, and when. Stage 3v + 1 begins as the input
+// projections of visit v finish, 3v + 2 as its output projection and 3v + 3
+// as its down product does.
+// GB10_HERALD: 1 the next input projections, 2 the output projection,
+// 4 before them the weights of the small kernels in between.
+void Model::plan_herald() {
+    const int parts = setting("GB10_HERALD", 0);
+    if (parts < 0 || parts > 7) throw std::runtime_error("GB10_HERALD: 0 to 7");
+    // Only the compact dense products report their progress.
+    if (!parts || !layers[0].o.group_scale) return;
+    // A few blocks ask at one to two times the rate of the bus. More fill
+    // the memory queue, which the small kernels then wait behind, and many
+    // keep the capped expert products from being scheduled.
+    heralds = setting("GB10_HERALD_BLOCKS", 4);
+    if (heralds < 1 || heralds > 16) throw std::runtime_error("GB10_HERALD_BLOCKS: 1 to 16");
+    herald_at = std::max(0, setting("GB10_HERALD_AT", 0));
+    std::vector<Span> list;
+    std::vector<int> first(Orders::Stages + 1);
+    auto put = [&](const void* p, size_t bytes) {
+        if (p && bytes) list.push_back({static_cast<const Byte*>(p), unsigned(bytes)});
+    };
+    auto compact = [&](const Linear& op) {
+        if (!op.group_scale) return;
+        const size_t groups = size_t(div_up(op.n, 16)) * (op.k / 64);
+        put(op.pack, groups * op.bits * 128);
+        put(op.group_scale, groups * 32);
+    };
+    // A small BF16 product as few_rows() or gates() reads it.
+    auto small = [&](const Linear& op) {
+        const void* p = op.pack && op.bits == 16 ? static_cast<const void*>(op.pack) : op.weight;
+        put(p, size_t(op.n) * op.k * 2);
+    };
+    auto control = [&](const Controller& c) {
+        small(c.down);
+        small(c.gain);
+        small(c.forget);
+    };
+    auto repeated = [](int visit) { return visit >= 18 && visit < 42; };
+    for (int stage = 1; stage < Orders::Stages; stage++) {
+        first[stage] = int(list.size());
+        const int visit = (stage - 1) / 3;
+        const Layer& l = layers[layer_of(visit)];
+        if (stage % 3 == 1) {
+            if (parts & 2) compact(l.o);
+        } else if (stage % 3 == 2) {
+            if (parts & 4) {
+                put(l.conv[2], D * 8);
+                put(l.qm, D * 4);
+                put(l.norm[3], D * 2);
+                if (repeated(visit)) control(l.control[3]);
+                put(l.experts.router, size_t(128) * D * 2);
+            }
+        } else if (visit < 47) {
+            const Layer& next = layers[layer_of(visit + 1)];
+            if (parts & 4) {
+                put(l.conv[3], D * 8);
+                put(next.qa, (next.global ? 3 : 1) * D * 4);
+                if (repeated(visit + 1)) {
+                    for (auto q : next.cross) put(q, D * 4);
+                    for (int j = 0; j < 3; j++) control(next.control[j]);
+                }
+            }
+            if (parts & 1) {
+                for (auto op : {&next.q, &next.gate, &next.k, &next.v, &next.r, &next.sink}) compact(*op);
+                if (next.global)
+                    for (auto& op : next.dyn) compact(op);
+            }
+        }
+    }
+    first[Orders::Stages] = int(list.size());
+    spans = d.pool.get<Span>(list.size() + 1);
+    stages = d.pool.get<int>(first.size());
+    if (!list.empty())
+        GPU(cudaMemcpy(spans, list.data(), list.size() * sizeof(Span), cudaMemcpyHostToDevice));
+    GPU(cudaMemcpy(stages, first.data(), first.size() * sizeof(int), cudaMemcpyHostToDevice));
+}
+
+void Model::add_herald(cudaGraph_t g) {
+    if (!heralds) return;
+    Orders o{spans, stages, position + 1, position};
+    void* args[] = {&o};
+    cudaKernelNodeParams p{};
+    p.func = reinterpret_cast<void*>(herald);
+    p.gridDim = dim3(heralds);
+    p.blockDim = dim3(32);
+    p.kernelParams = args;
+    cudaGraphNode_t node;
+    GPU(cudaGraphAddKernelNode(&node, g, nullptr, 0, &p));
+}
+
+Beacon Model::beacon(Position pos, int n, int stage, int at) const {
+    Beacon b;
+    if (heralds && pos.device && n <= MaxCheck) b.progress = position + 1;
+    b.stage = stage;
+    b.at = at;
+    return b;
+}
+
+void Model::blend(const Layer& l, int index, const float* a, const float* b, B* out, int n,
+                  bool paired_row) {
     auto& c = l.control[index];
     const B* input = pair;
-    if (paired && n > 256 && d.trace.empty())
+    if (paired_row)
+        input += 2 * index * MaxCheck * D;
+    else if (paired && n > 256 && d.trace.empty())
         input += 2 * index * n * D;
     else
         normalize_pair<<<dim3(n, 2), 256, 0, d.s>>>(a, b, pair);
@@ -266,6 +394,10 @@ void Model::blend(const Layer& l, int index, const float* a, const float* b, B* 
     // prompt packing. Only the large eight-row tiles need the packed view.
     const B* hidden = z;
     float *g = gain, *f = forget;
+    if ((fusion() & FuseGates) && controller_gates(&c, &hidden, &g, &f, 1, n, &a, &b)) {
+        settle<<<n, 256, 0, d.s>>>(Normals{{gain}, {l.norm[index]}, {out}});
+        return;
+    }
     if (!controller_gates(&c, &hidden, &g, &f, 1, n)) {
         Linear{c.gain.weight, D, 64}.run(d, z, n, gain, true);
         Linear{c.forget.weight, D, 64}.run(d, z, n, forget, true);
@@ -276,19 +408,33 @@ void Model::blend(const Layer& l, int index, const float* a, const float* b, B* 
 // Both controller products of up to three blends in one launch of
 // gates(), which reproduces the cuBLAS bits for 2 to 16 rows.
 bool Model::controller_gates(const Controller* c, const B* const* hidden, float* const* g, float* const* f,
-                             int count, int n) {
+                             int count, int n, const float* const* a, const float* const* b) {
     static bool own = setting("GB10_GATES", 0) != 0;
     if (!own || n < 2 || n > MaxCheck) return false;
     Gates p{};
+    bool packed = a != nullptr;
     for (int j = 0; j < count; j++) {
         p.z[j] = hidden[j];
         p.gain_w[j] = c[j].gain.weight;
         p.forget_w[j] = c[j].forget.weight;
         p.gain[j] = g[j];
         p.forget[j] = f[j];
+        if (a) {
+            p.a[j] = a[j];
+            p.b[j] = b[j];
+            packed = packed && c[j].gain.pack && c[j].gain.bits == 16 && c[j].forget.pack;
+            p.gain_pack[j] = reinterpret_cast<const uint4*>(c[j].gain.pack);
+            p.forget_pack[j] = reinterpret_cast<const uint4*>(c[j].forget.pack);
+            p.gain_plane[j] = c[j].gain.plane;
+            p.forget_plane[j] = c[j].forget.plane;
+        }
     }
     static const unsigned warmth = setting("GB10_WARM_GATES", 0);
-    gates<<<dim3(D / 64, div_up(n, 8), count), 128, 0, d.s>>>(p, n, warmth);
+    auto kernel = packed && p.gain_plane[0] ? gates<true, true, true>
+                  : packed                  ? gates<true, true>
+                  : a                       ? gates<true, false>
+                                            : gates<false, false>;
+    kernel<<<dim3(D / 64, div_up(n, 8), count), 128, 0, d.s>>>(p, n, warmth);
     return true;
 }
 
@@ -296,7 +442,7 @@ bool Model::controller_gates(const Controller* c, const B* const* hidden, float*
 // launches of our own kernels instead of nine. The cuBLAS products keep
 // their shapes, strides and 2 KiB-aligned operands. Each blend gets its
 // own slice of the scratch buffers, MaxCheck rows apart.
-bool Model::blend3(const Layer& l, const float* source, int n) {
+bool Model::blend3(const Layer& l, const float* source, int n, bool paired_rows) {
     static bool batched = setting("GB10_BLEND3", 0) != 0;
     if (!batched || n > MaxCheck || (paired && n > 256)) return false;
     const int span = n * D, slot = MaxCheck * D;
@@ -318,13 +464,18 @@ bool Model::blend3(const Layer& l, const float* source, int n) {
         input[j] = s.pair[j];
         hidden[j] = z + j * MaxCheck * 64;
     }
-    normalize_pairs<<<dim3(n, 2, 3), 256, 0, d.s>>>(s);
+    if (!paired_rows) normalize_pairs<<<dim3(n, 2, 3), 256, 0, d.s>>>(s);
     if (!rows3(d, down, input, hidden, n))
         for (int j = 0; j < 3; j++) down[j]->run(d, input[j], n, hidden[j]);
     float *g[3], *f[3];
     for (int j = 0; j < 3; j++) {
         g[j] = const_cast<float*>(s.gain[j]);
         f[j] = const_cast<float*>(s.forget[j]);
+    }
+    if ((fusion() & FuseGates) && controller_gates(l.control, hidden, g, f, 3, n, s.a, s.b)) {
+        settle<<<dim3(n, 1, 3), 256, 0, d.s>>>(Normals{
+            {g[0], g[1], g[2]}, {s.scale[0], s.scale[1], s.scale[2]}, {s.out[0], s.out[1], s.out[2]}});
+        return true;
     }
     if (!controller_gates(l.control, hidden, g, f, 3, n))
         for (int j = 0; j < 3; j++) {
@@ -370,7 +521,8 @@ void Model::invoke(int pos, int n, int checks) {
         forward({pos, nullptr}, n, checks);
         return;
     }
-    GPU(cudaMemcpyAsync(position, &pos, sizeof(int), cudaMemcpyHostToDevice, d.s));
+    const int start[2] = {pos, 0};
+    GPU(cudaMemcpyAsync(position, start, sizeof(start), cudaMemcpyHostToDevice, d.s));
     int key = (n + (screen ? 32 : 0)) * 2048 + split_count(true, pos + n, n);
     if (att.screens(states[5].kv, pos)) key |= 1 << 24;
     auto& exec = graphs[key];
@@ -390,6 +542,7 @@ void Model::invoke(int pos, int n, int checks) {
             int links = early::link(g);
             if (overlap > 1) fprintf(stderr, "EARLY key=%d links=%d\n", key, links);
         }
+        add_herald(g);
         auto e = cudaGraphInstantiate(&exec, g, 0);
         GPU(cudaGraphDestroy(g));
         GPU(e);
@@ -409,9 +562,20 @@ void Model::forward(Position pos, int n, int checks) {
     d.probe("embed", blocks[0], span);
     Stack stack{{blocks[0]}}, bank{};
     int count = 1;
+    // Fused launches (GB10_FUSE) for verification rows. `pending` holds the
+    // block update that the next visit's first launch performs.
+    static const bool batched = setting("GB10_BLEND3", 0) != 0;
+    const int fuse = save_inline && d.trace.empty() ? fusion() : 0;
+    Compose pending{};
+    if (fuse)
+        for (auto& l : layers)
+            for (auto c : l.conv)
+                if (reinterpret_cast<uintptr_t>(c) % 8)
+                    throw std::runtime_error("GB10_FUSE needs aligned weights");
+    Open from = Stored;
     for (int visit = 0; visit < 48; visit++) {
         d.visit = visit;
-        int index = visit < 6 ? visit : visit >= 42 ? visit - 24 : 6 + (visit - 6) % 12;
+        int index = layer_of(visit);
         int pass = index >= 6 && index < 18 ? (visit - 6) / 12 : 0;
         bool first = index % 6 == 0;
         if (index == 6 && pass) {
@@ -419,13 +583,34 @@ void Model::forward(Position pos, int n, int checks) {
             bank.x[1] = stack.x[3];
             count = 2;
         }
-        if (visit == 5 || visit == 23 || visit == 41)
+        const bool tapped = visit == 5 || visit == 23 || visit == 41;
+        if (tapped && from == Stored)
             tap<<<full, 256, 0, stream>>>(stack.x[count - 1], taps, pos, (visit - 5) / 18);
         auto& l = layers[index];
         auto& state = states[visit];
         int streams = l.global ? 3 : 1;
         bool combine = paired && pass && n > 256 && d.trace.empty();
-        if (combine) {
+        const bool start = (fuse & FuseVisit) && l.qa && (!pass || batched);
+        if (start) {
+            Compose p = pending;
+            p.stack = stack;
+            p.query = l.qa;
+            p.pos = pos;
+            for (int j = 0; j < streams; j++) p.norm[j] = l.norm[j];
+            p.out = x;
+            if (tapped) p.tap = taps + (visit - 5) / 18 * D;
+            if (pass) {
+                p.bank = bank;
+                for (int j = 0; j < 4; j++) p.cross[j] = l.cross[j];
+                p.msg = msg;
+                p.pair = pair;
+                p.slot = 2 * MaxCheck * D;
+                p.raw = dest;
+                p.copies = l.global ? 1 : 3;
+            }
+            launch_compose(d, p, count, streams, from, dim3(n, pass ? 5 : 1));
+            from = Stored;
+        } else if (combine) {
             if (l.global)
                 prepare_inputs<3>(d, count, n, stack, nullptr, l.qa, dest, pair);
             else
@@ -436,7 +621,8 @@ void Model::forward(Position pos, int n, int checks) {
                               x + j * span, pass ? dest + j * span : nullptr);
             }
         if (pass) {
-            if (combine)
+            if (start) {
+            } else if (combine)
                 prepare_controls<2, 4>
                     <<<n, 256, 0, stream>>>(bank, nullptr, l.cross[0], l.cross[1], msg, pair + D, false);
             else if ((tighten() & 8) && n <= MaxCheck)
@@ -446,7 +632,7 @@ void Model::forward(Position pos, int n, int checks) {
                 for (int j = 0; j < 4; j++)
                     attend_blocks(d, 2, n, bank, nullptr, l.cross[j], nullptr, nullptr, msg + j * span);
             d.probe("messages", msg, 4 * span);
-            if (!blend3(l, dest, n))
+            if (!blend3(l, dest, n, start))
                 for (int j = 0; j < 3; j++)
                     blend(l, j, dest + (l.global ? j * span : 0), msg + j * span, x + j * span, n);
         }
@@ -457,6 +643,7 @@ void Model::forward(Position pos, int n, int checks) {
             GPU(cudaMemcpyAsync(x + 2 * span, x, span * sizeof(B), cudaMemcpyDeviceToDevice, stream));
         }
         d.probe("attn_in", x, 3 * span);
+        const Beacon projected = beacon(pos, n, 3 * visit + 1, 0);
         if (l.global)
             parallel(d, n,
                      {{l.q, x, att.q},
@@ -466,7 +653,8 @@ void Model::forward(Position pos, int n, int checks) {
                       {l.r, x, att.r},
                       {l.sink, x, att.sink},
                       {l.dyn[0], xk, dyn},
-                      {l.dyn[1], xv, dyn + n * 32}});
+                      {l.dyn[1], xv, dyn + n * 32}},
+                     projected);
         else
             parallel(d, n,
                      {{l.q, x, att.q},
@@ -474,39 +662,68 @@ void Model::forward(Position pos, int n, int checks) {
                       {l.k, xk, key},
                       {l.v, xv, value},
                       {l.r, x, att.r},
-                      {l.sink, x, att.sink}});
+                      {l.sink, x, att.sink}},
+                     projected);
         d.probe("conv_k", key, n * K);
         d.probe("conv_v", value, n * K);
         Inputs in{};
         B* sources[] = {key, value, proj, mv};
         for (int j = 0; j < 4; j++) in.a[j] = {sources[j], state.hist[j], l.conv[j], j < 2 ? K : D};
-        prepare_q<<<dim3(24, n), 128, 0, stream>>>(att.q, att.r, l.clip[0], l.clip[1], pos, l.global);
-        prepare_kv<<<dim3(8, n, 2), 64, 0, stream>>>(in, state.kv, dyn, n, pos,
-                                                     d.trace.empty() ? nullptr : av, mlp, save_inline);
+        const bool biased = fuse & FuseBias;
+        if (biased)
+            prepare_bias<<<3 * n, 256, 0, stream>>>(att.q, att.r, l.clip[0], l.clip[1], l.rel, att.bias,
+                                                    pos, l.global, fusion() & WarmOperands ? 4096 : 0);
+        else
+            prepare_q<<<dim3(24, n), 128, 0, stream>>>(att.q, att.r, l.clip[0], l.clip[1], pos, l.global);
+        ((fuse & FuseLate) ? prepare_kv<true> : prepare_kv<false>)<<<dim3(8, n, 2), 64, 0, stream>>>(
+            in, state.kv, dyn, n, pos, d.trace.empty() ? nullptr : av, mlp, save_inline);
         d.probe("k", av, n * K);
         d.probe("v", mlp, n * K);
         d.probe("q", att.q, n * Q);
         d.probe("rel_q", att.r, n * 384);
-        att.run(d, state.kv, l.rel, pos, n);
+        att.run(d, state.kv, l.rel, pos, n, biased);
         // A multi-second eager chunk can otherwise be completely queued
         // before the process watchdog asks the host to pause. Bound the
         // outstanding work at long lengths. Decode graphs never wait here.
         static bool fences = setting("GB10_FILL_FENCES", 1) != 0;
         if (fences && l.global && n > MaxCheck && size_t(n) * (pos.host + n) > (128u << 20)) d.sync();
         d.probe("attn_core", att.attended, n * Q);
-        l.o.run(d, att.attended, n, proj);
+        const Beacon output = beacon(pos, n, 3 * visit + 2, 0);
+        l.o.run(d, att.attended, n, proj, false, 0, &output);
         d.probe("attn_out", proj, span);
-        static_conv<<<full, 256, 0, stream>>>(in.a[2], av, pos, save_inline);
+        const bool joined = fuse & FuseAttended;
+        if (!joined) static_conv<<<full, 256, 0, stream>>>(in.a[2], av, pos, save_inline);
         d.probe("attn_conv_out", av, span);
         auto prev = first ? nullptr : stack.x[count - 1];
         if (first) stack.x[count++] = av;
-        if (combine)
+        // The message half of this pair was written at the start of the visit.
+        const bool halves = joined && start && pass;
+        if (joined) {
+            Compose p{};
+            p.stack = stack;
+            p.query = l.qm;
+            p.norm[0] = l.norm[3];
+            p.out = mlp;
+            p.raw = pass ? dest : nullptr;
+            p.pair = halves ? pair + 3 * 2 * MaxCheck * D : nullptr;
+            p.copies = 1;
+            p.src = in.a[2];
+            p.prev = first ? nullptr : prev;
+            p.made = av;
+            p.pos = pos;
+            launch_compose(d, p, count, 1, Attended, dim3(n));
+        } else if (combine)
             prepare_inputs<1>(d, count, n, stack, first ? nullptr : av, l.qm, dest, pair + 6 * span);
         else
             attend_blocks(d, count, n, stack, first ? nullptr : av, l.qm, l.norm[3], mlp,
                           pass ? dest : nullptr);
-        if (pass) blend(l, 3, dest, msg + 3 * span, mlp, n);
+        if (pass) blend(l, 3, dest, msg + 3 * span, mlp, n, halves);
         d.probe("moe_in", mlp, span);
+        // The next visit's first launch can take over the block update unless
+        // it starts a repeated pass, whose messages read this block.
+        const bool defer =
+            (fuse & FuseVisit) && visit != 17 && visit != 29 && (batched || visit < 17 || visit > 40);
+        moe.beacon = beacon(pos, n, 3 * visit + 3, herald_at);
         moe.run(d, l.experts, mlp, mv, n);
         d.probe("moe_out", mv, span);
         // A new pass always writes the other core pair. The previous
@@ -515,12 +732,29 @@ void Model::forward(Position pos, int n, int checks) {
             int id = index == 0 ? 1 : index == 18 ? 6 : 2 + (pass % 2) * 2 + (index == 12);
             stack.x[count - 1] = blocks[id];
         }
-        update<<<full, 256, 0, stream>>>(in.a[3], prev, av, stack.x[count - 1], pos, save_inline);
+        if (defer) {
+            pending = {};
+            pending.src = in.a[3];
+            pending.prev = prev;
+            pending.addend = av;
+            pending.made = stack.x[count - 1];
+            from = Moe;
+        } else
+            update<<<full, 256, 0, stream>>>(in.a[3], prev, av, stack.x[count - 1], pos, save_inline);
         d.probe("partial", stack.x[count - 1], span);
         if (!save_inline) remember<<<dim3(D / 256, std::min(History, n), 4), 256, 0, stream>>>(in, n, pos);
     }
     d.visit = 99;
-    attend_blocks(d, count, n, stack, nullptr, final, norm, hidden);
+    if (from != Stored) {
+        Compose p = pending;
+        p.stack = stack;
+        p.query = final;
+        p.norm[0] = norm;
+        p.out = hidden;
+        p.pos = pos;
+        launch_compose(d, p, count, 1, from, dim3(n));
+    } else
+        attend_blocks(d, count, n, stack, nullptr, final, norm, hidden);
     tap<<<full, 256, 0, stream>>>(hidden, taps, pos, 3);
     d.probe("final_hidden", hidden, span);
     if (checks) {
@@ -530,8 +764,16 @@ void Model::forward(Position pos, int n, int checks) {
             index.search(d, hidden + (n - checks) * D, checks, logits, greedy_keep);
         else {
             auto last = hidden + (n - checks) * D;
-            head.run(d, last, checks, logits, true);
-            if (polish) index.polish(d, last, checks, logits, polish);
+            if (head_screen) {
+                index.estimate(d, last, checks, logits);
+                index.refine_above(d, last, checks, logits, 1.f / head_screen, 16384, head_pins);
+            } else {
+                head.run(d, last, checks, logits, true);
+                if (head_floor)
+                    index.refine_above(d, last, checks, logits, 1.f / head_floor, 2048);
+                else if (polish)
+                    index.polish(d, last, checks, logits, polish);
+            }
         }
         softcap<<<dim3(div_up(V, 256), checks), 256, 0, stream>>>(logits);
     }

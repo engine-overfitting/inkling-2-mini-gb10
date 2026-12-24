@@ -9,7 +9,9 @@
 #include <cstring>
 #include <vector>
 
-int& fill_skip(); // defined with the staged FP8 kernel
+int& fill_skip();   // defined with the staged FP8 kernel
+int& fill_ring();   // the same scan from shared memory
+int& fill_window(); // the causal and relative part from shared memory
 
 template <class T> T* upload(Device& d, const std::vector<T>& x) {
     T* p = d.pool.get<T>(x.size());
@@ -342,6 +344,22 @@ void check_case(Case test) {
         if (!same) throw std::runtime_error("skipping underflowed pages changed the result");
     } else
         launch(output, nullptr);
+    if (n > 256 && !wide) {
+        // The shared memory rings must not change a single bit either.
+        int saved[2] = {fill_ring(), fill_window()};
+        std::vector<B> direct, ringed;
+        std::vector<float> direct_state, ringed_state;
+        fill_ring() = fill_window() = 0;
+        launch(direct, stage ? &direct_state : nullptr);
+        fill_ring() = fill_window() = 1;
+        launch(ringed, stage ? &ringed_state : nullptr);
+        fill_ring() = saved[0];
+        fill_window() = saved[1];
+        bool same = !std::memcmp(direct.data(), ringed.data(), direct.size() * 2) &&
+                    !std::memcmp(direct_state.data(), ringed_state.data(), direct_state.size() * 4);
+        printf("shared memory rings bitwise identical=%d\n", same);
+        if (!same) throw std::runtime_error("reading pages through shared memory changed the result");
+    }
     std::vector<float> cache(raw.size());
     for (size_t i = 0; i < raw.size(); i++) cache[i] = float(raw[i]);
     auto reference = [&](const std::vector<float>& cache) {
@@ -415,8 +433,137 @@ void check_case(Case test) {
                        covered ? "source" : "packed");
 }
 
-int main() {
+// The kernels that read the far view of distant tiles (GB10_FAR_SHARE 0 to
+// 3, and GB10_FAR_ORDER) on one small view: every partial and output bitwise equal, and the
+// output near that of the canonical FP8 history. Every fifth distant tile
+// holds a key within a few nats of a row's maximum, so that all tiers occur.
+void check_far(int pos, int n) {
+    Device d;
+    AttnScratch t(d.pool);
+    const int cap = div_up(pos + n + 16, 1024) * 1024, count = pos + n;
+    size_t bytes = size_t(cap) * K;
+    Byte* space = d.pool.get<Byte>(bytes * 2);
+    GPU(cudaMemsetAsync(space, 0, bytes * 2, d.s));
+    KV kv{space, space + bytes, cap, true, false};
+    std::mt19937 rng(99);
+    std::normal_distribution<float> normal(0, 1);
+    std::vector<float> dir(K), unit(8);
+    for (auto& x : dir) x = normal(rng);
+    for (int h = 0; h < 8; h++) {
+        for (int i = 0; i < 128; i++) unit[h] += dir[h * 128 + i] * dir[h * 128 + i];
+        unit[h] = 1.f / std::sqrt(unit[h]);
+    }
+    std::vector<B> raw(2 * size_t(count) * K), queries(n * Q), gate(n * Q), sink(n * 24),
+        r(n * 24 * 16, B(0.f)), relative(1024 * 16, B(0.f));
+    for (auto& x : raw) x = B(normal(rng) * .5f);
+    for (auto& x : gate) x = B(normal(rng));
+    for (auto& x : sink) x = B(normal(rng));
+    for (int row = 0; row < n * 24; row++)
+        for (int i = 0; i < 128; i++)
+            queries[128 * row + i] = B(2.f * dir[row % 24 / 3 * 128 + i] + .2f * normal(rng));
+    auto plant = [&](int at, int h, float length) {
+        for (int i = 0; i < 128; i++)
+            raw[size_t(at) * K + h * 128 + i] = B(length * unit[h] * dir[h * 128 + i]);
+    };
+    for (int h = 0; h < 8; h++) {
+        plant(100 + h, h, 15.f); // near 30 nats in the exact pass
+        for (int tile = 64 + h; tile < kv.capacity / 16 - 128; tile += 5)
+            plant(tile * 16 + int(rng() % 16), h, 9.f + 6.5f * float(rng() % 1000) / 1000);
+    }
+    for (auto& b : raw) b = B(float(F8(float(b))));
+    auto src = upload(d, raw);
+    auto table = upload(d, relative);
+    auto transfer = [&](B* to, const std::vector<B>& x) {
+        GPU(cudaMemcpyAsync(to, x.data(), x.size() * 2, cudaMemcpyHostToDevice, d.s));
+    };
+    transfer(t.q, queries);
+    transfer(t.r, r);
+    transfer(t.gate, gate);
+    transfer(t.sink, sink);
+    scatter<<<dim3(count, 8, 2), 64, 0, d.s>>>(kv, src, 0, count);
+    std::vector<B> exact(n * Q), output(n * Q), first;
+    auto launch = [&](std::vector<B>& to) {
+        t.run(d, kv, table, {pos, nullptr}, n);
+        GPU(cudaMemcpyAsync(to.data(), t.attended, to.size() * 2, cudaMemcpyDeviceToHost, d.s));
+        d.sync();
+    };
+    launch(exact);
+    kv.hot = 1024;
+    size_t tiles = size_t(cap / 16) * 8, blocks = size_t(cap / 1024) * 8;
+    kv.far0 = d.pool.get<U>(tiles * 136);
+    kv.far1 = d.pool.get<U>(tiles * 264);
+    kv.far2 = d.pool.get<U>(tiles * 256);
+    kv.far_kmean = d.pool.get<__half>(blocks * 128);
+    kv.far_vmean = d.pool.get<float>(blocks * 128);
+    kv.compact(d, 0, kv.frontier(pos));
+    t.far = true;
+    t.far_k1 = 3;
+    t.qf = d.pool.get<__half>(MaxCheck * Q);
+    // 132 floats per slot of which 130 are used, 32 slots of the exact pass
+    // and then GB10_PARTS or GB10_FAR_PARTS2 distant ones per row.
+    const int slots = 32 + (3 * n > 16 ? 32 : 128);
+    const size_t states = size_t(n) * 24 * slots;
+    std::vector<float> state(states * 130), before;
+    unsigned long long host[3] = {};
+    // Steps 4 to 7 repeat 2 and 3 with the parts in the order of their cost
+    // (GB10_FAR_ORDER): the first call notes the costs, the second uses them.
+    auto order = d.pool.get<FarOrder>(8 * 2);
+    GPU(cudaMemsetAsync(order, 0, 8 * 2 * sizeof(FarOrder), d.s));
+    for (int step = 0; step < 8; step++) {
+        const int share = step < 4 ? step : 2 + (step - 4) / 2;
+        t.far_once = share;
+        t.order = step < 4 ? nullptr : order;
+        launch(output);
+        GPU(cudaMemcpy2D(state.data(), 130 * 4, t.part, 132 * 4, 130 * 4, states, cudaMemcpyDeviceToHost));
+        if (step == 0) {
+            first = output;
+            before = state;
+            auto tally = d.pool.get<unsigned long long>(3);
+            GPU(cudaMemsetAsync(tally, 0, sizeof(host), d.s));
+            t.far_run(d, kv, {pos, nullptr}, n, slots - 32, (3 * n + 15) / 16, t.far_t1, t.far_t2, t.far_k1,
+                      t.far_screen, t.attended, tally);
+            GPU(cudaMemcpyAsync(host, tally, sizeof(host), cudaMemcpyDeviceToHost, d.s));
+            d.sync();
+        }
+        size_t bad = 0;
+        for (size_t i = 0; i < state.size(); i++) bad += std::memcmp(&state[i], &before[i], 4) != 0;
+        for (size_t i = 0; i < output.size(); i++) bad += std::memcmp(&output[i], &first[i], 2) != 0;
+        if (bad) {
+            printf("far share=%d order=%d differs in %zu values\n", share, step > 3, bad);
+            throw std::runtime_error("the far kernels disagree");
+        }
+    }
+    std::vector<FarOrder> seen(1);
+    GPU(cudaMemcpy(seen.data(), order + (3 * n > 16), sizeof(FarOrder), cudaMemcpyDeviceToHost));
+    const int jobs = 8 * (slots - 32);
+    std::vector<int> used(jobs);
+    for (int j = 0; j < jobs; j++) used.at(seen[0].job[j])++;
+    for (int j = 0; j < jobs; j++)
+        if (used[j] != 1 || (j && seen[0].cost[seen[0].job[j]] > seen[0].cost[seen[0].job[j - 1]]))
+            throw std::runtime_error("the far parts are not ordered by cost");
+    double error = 0, norm = 0;
+    for (size_t i = 0; i < output.size(); i++) {
+        double x = float(exact[i]), delta = float(output[i]) - x;
+        error += delta * delta;
+        norm += x * x;
+    }
+    double rel = std::sqrt(error / norm);
+    printf("far pos=%d rows=%d tiles=%llu tier1=%llu tier2=%llu against FP8=%.4g, bitwise equal\n", pos, n,
+           host[0], host[1], host[2], rel);
+    fflush(stdout);
+    if (!host[2] || host[1] == host[0]) throw std::runtime_error("a far tier was not exercised");
+    // The view is lossy: 0.13 to 0.16 on this history of independent keys and
+    // values, 0.025 on real ones.
+    if (!(rel < .2)) throw std::runtime_error("the far view differs from the canonical history");
+}
+
+// With the argument "far" only the kernels of the far view.
+int main(int argc, char** argv) {
     setenv("GB10_RELATIVE", "1", 1);
+    setenv("GB10_FAR_PARTS2", "32", 1);
+    for (int n : {1, 5, 6, 8, 11, 16})
+        if (argc < 3 || atoi(argv[2]) == n) check_far(20011, n);
+    if (argc > 1 && !std::strcmp(argv[1], "far")) return 0;
     check_zero_product(false);
     check_zero_product(true);
     for (Case c : std::vector<Case>{{0, 1, false, true},

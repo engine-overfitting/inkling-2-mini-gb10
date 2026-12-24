@@ -1,16 +1,49 @@
 #!/usr/bin/env python3
 """Serialize our GPU work. Watch the unified memory pool and the GPU temperature."""
 
+import ctypes
 import fcntl
 import os
 import signal
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
 
-def sample():
+class Nvml:
+    """The driver's management library, loaded once. Starting nvidia-smi for
+    every sample takes about 60 ms of driver work and slows the running job."""
+
+    def __init__(self):
+        self.lib = ctypes.CDLL("libnvidia-ml.so.1")
+        self.gpu = ctypes.c_void_p()
+        self.call("nvmlInit_v2")
+        self.call("nvmlDeviceGetHandleByIndex_v2", 0, ctypes.byref(self.gpu))
+
+    def call(self, name, *args):
+        status = getattr(self.lib, name)(*args)
+        if status:
+            raise OSError(f"{name} returned {status}")
+
+    def number(self, name, *args):
+        out = ctypes.c_uint()
+        self.call(name, self.gpu, *args, ctypes.byref(out))
+        return out.value
+
+    def read(self):
+        temp = self.number("nvmlDeviceGetTemperature", 0)
+        if not 0 < temp < 130:
+            raise OSError(f"implausible temperature {temp}")
+        clock = self.number("nvmlDeviceGetClockInfo", 1)
+        power = self.number("nvmlDeviceGetPowerUsage") / 1000
+        busy = (ctypes.c_uint * 2)()
+        self.call("nvmlDeviceGetUtilizationRates", self.gpu, ctypes.byref(busy))
+        return f"{temp}, {clock}, {power:.2f}, {busy[0]}"
+
+
+def query_smi():
     cmd = [
         "nvidia-smi",
         "--query-gpu=temperature.gpu,clocks.sm,power.draw,utilization.gpu",
@@ -18,7 +51,39 @@ def sample():
         "-i",
         "0",
     ]
-    values = subprocess.check_output(cmd, timeout=6, text=True).strip()
+    return subprocess.check_output(cmd, timeout=6, text=True).strip()
+
+
+def query_nvml(nvml):
+    """Read on a thread, so that a driver call that never returns ends the
+    job after six seconds, as a stuck nvidia-smi does."""
+    result = []
+
+    def read():
+        try:
+            result.append(nvml.read())
+        except OSError:
+            result.append(None)
+
+    thread = threading.Thread(target=read, daemon=True)
+    thread.start()
+    thread.join(6)
+    if not result:
+        raise TimeoutError("no answer from the driver within 6 s")
+    return result[0]
+
+
+def open_nvml():
+    if os.environ.get("GB10_NVML", "1") == "0":
+        return None
+    try:
+        return Nvml()
+    except (OSError, AttributeError):
+        return None
+
+
+def sample(nvml):
+    values = (query_nvml(nvml) if nvml else None) or query_smi()
     temp = int(values.split(",")[0])
     available = int(Path("/proc/meminfo").read_text().split("MemAvailable:")[1].split()[0])
     return temp, available / (1 << 20), values
@@ -33,13 +98,14 @@ def main(args):
     except BlockingIOError:
         print("Another job holds the GPU lock. Waiting for it to finish.", file=sys.stderr, flush=True)
         fcntl.flock(lock, fcntl.LOCK_EX)
-    temp, available, _ = sample()
+    nvml = open_nvml()
+    temp, available, _ = sample(nvml)
     threshold = int(os.environ.get("GB10_START_C", 70))
     if temp > threshold:
         print(f"GPU at {temp} C. Waiting for {threshold} C.", file=sys.stderr, flush=True)
     while temp > threshold:
         time.sleep(5)
-        temp, available, _ = sample()
+        temp, available, _ = sample(nvml)
     if available < 8:
         sys.exit("Less than 8 GiB available")
     trace = os.environ.get("GB10_MONITOR")
@@ -61,7 +127,7 @@ def main(args):
         signal.signal(sig, interrupt)
     try:
         while proc.poll() is None:
-            temp, available, values = sample()
+            temp, available, values = sample(nvml)
             if trace:
                 with open(trace, "a") as f:
                     print(f"{time.time():.2f},{available:.3f},{values}", file=f)

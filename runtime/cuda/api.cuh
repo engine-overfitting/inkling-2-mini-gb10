@@ -4,9 +4,70 @@
 #include "image.cuh"
 #include <memory>
 #include <exception>
+#include <time.h>
 
 namespace {
 thread_local std::string error;
+
+// GB10_CLOCK=1 prints where the time of each verification round goes:
+// microseconds on the host from the entry of gb_eval, and the device spans
+// of the graph and of the sampling kernels from events on the stream.
+struct Clock {
+    bool on = flag("GB10_CLOCK");
+    cudaEvent_t mark[4]{}, draft[3]{};
+    bool drafted = false;
+    timespec origin{};
+    double host[4]{};
+
+    void begin(cudaStream_t s) {
+        if (!on) return;
+        if (!mark[0])
+            for (auto set : {mark, mark + 1, mark + 2, mark + 3, draft, draft + 1, draft + 2})
+                GPU(cudaEventCreate(set));
+        clock_gettime(CLOCK_MONOTONIC, &origin);
+        GPU(cudaEventRecord(mark[0], s));
+    }
+
+    void lap(int i) {
+        if (!on) return;
+        timespec t;
+        clock_gettime(CLOCK_MONOTONIC, &t);
+        host[i] = (t.tv_sec - origin.tv_sec) * 1e6 + (t.tv_nsec - origin.tv_nsec) * 1e-3;
+    }
+
+    void record(int i, cudaStream_t s) {
+        if (on) GPU(cudaEventRecord(mark[i], s));
+    }
+
+    // host: graph submitted, graph done, sampling done.
+    void print(int n) {
+        if (!on) return;
+        float graph, gap, pick;
+        GPU(cudaEventElapsedTime(&graph, mark[0], mark[1]));
+        GPU(cudaEventElapsedTime(&gap, mark[1], mark[2]));
+        GPU(cudaEventElapsedTime(&pick, mark[2], mark[3]));
+        fprintf(stderr, "CLOCK %d %.1f %.1f %.1f %.1f %.1f %.1f\n", n, host[0], host[1], host[3],
+                graph * 1e3, gap * 1e3, pick * 1e3);
+        if (!drafted) return;
+        drafted = false;
+        GPU(cudaEventElapsedTime(&gap, draft[2], mark[0]));
+        fprintf(stderr, "DRAFTED %.1f %.1f %.1f %.1f\n", span[0], span[1], span[2], gap * 1e3);
+    }
+
+    // Spans around a proposal: from the last sampled ID to the first draft
+    // launch, the input projection, the query block, then (above) from its
+    // end to the next verification.
+    float span[3]{};
+    void propose() {
+        if (!on) return;
+        cudaEvent_t e[4] = {mark[3], draft[0], draft[1], draft[2]};
+        for (int i = 0; i < 3; i++) {
+            GPU(cudaEventElapsedTime(&span[i], e[i], e[i + 1]));
+            span[i] *= 1e3f;
+        }
+        drafted = true;
+    }
+};
 
 struct Runtime {
     Model m;
@@ -15,6 +76,7 @@ struct Runtime {
     Sampler sampler;
     std::unique_ptr<Draft> draft;
     std::unique_ptr<Mtp> mtp;
+    Clock clock;
 
     Runtime(const char* path, int capacity, const char* aux, bool builtin)
         : m(path, capacity), sampler(m.d.pool) {
@@ -71,10 +133,13 @@ extern "C" int gb_eval(Runtime* engine, int pos, const int* ids, int n, int rows
             rows > MaxCheck)
             throw std::runtime_error("invalid forward dimensions");
         m.d.trace = trace ? trace : "";
+        engine->clock.begin(m.d.s);
         m.screen = greedy && (m.greedy_keep || m.guard.radius);
         GPU(cudaMemcpyAsync(m.ids, ids, n * sizeof(int), cudaMemcpyHostToDevice, m.d.s));
         if (engine->mtp) engine->mtp->advance(m, pos, false);
         m.invoke(pos, n, rows);
+        engine->clock.record(1, m.d.s);
+        engine->clock.lap(0);
         if (m.moe.traffic) {
             int batches[48];
             GPU(cudaMemcpyAsync(batches, m.moe.traffic, sizeof(batches), cudaMemcpyDeviceToHost, m.d.s));
@@ -82,6 +147,13 @@ extern "C" int gb_eval(Runtime* engine, int pos, const int* ids, int n, int rows
             int f4 = 0, f8 = 0;
             for (int visit = 0; visit < 48; visit++) (visit < 44 ? f4 : f8) += batches[visit];
             fprintf(stderr, "TRAFFIC %d %d %d %d\n", pos, n, f4, f8);
+            // Per visit, to regress the expert launches of a kernel trace.
+            static const bool visits = setting("GB10_TRAFFIC", 0) > 1;
+            if (visits) {
+                std::string line = "ROUTES " + std::to_string(pos) + " " + std::to_string(n);
+                for (int jobs : batches) line += " " + std::to_string(jobs);
+                fprintf(stderr, "%s\n", line.c_str());
+            }
         }
         if (output && rows)
             GPU(cudaMemcpy2DAsync(output, V * sizeof(float), m.logits, Padded * sizeof(float),
@@ -102,6 +174,7 @@ extern "C" int gb_eval(Runtime* engine, int pos, const int* ids, int n, int rows
         // behind the graph instead of after a host round trip.
         static bool pipe = setting("GB10_PIPE", 0) != 0;
         if (!(pipe && rows && !output && !m.moe.traffic && m.d.trace.empty())) m.d.sync();
+        engine->clock.lap(1);
         return 0;
     } catch (const std::exception& e) {
         error = e.what();
@@ -114,8 +187,15 @@ extern "C" int gb_propose(Runtime* engine, int start, int pos, int token, DraftS
         auto& m = engine->m;
         if (!engine->draft || start < 0 || pos < start || pos >= m.capacity || token < 0 || token >= V)
             throw std::runtime_error("bad draft request");
+        auto& clock = engine->clock;
+        if (clock.on) {
+            engine->draft->mark = &clock.draft[2];
+            GPU(cudaEventRecord(clock.draft[0], m.d.s));
+        }
         engine->draft->condition(m, start, pos);
+        if (clock.on) GPU(cudaEventRecord(clock.draft[1], m.d.s));
         engine->draft->propose(m, pos, token, scores);
+        if (engine->draft->fused) clock.propose();
         return 0;
     } catch (const std::exception& e) {
         error = e.what();
@@ -140,7 +220,12 @@ extern "C" int gb_pick(Runtime* engine, int n, float temp, const Offer* q, int* 
     try {
         auto& m = engine->m;
         if (n < 1 || n > MaxCheck) throw std::runtime_error("invalid row count");
+        engine->clock.record(2, m.d.s);
         engine->sampler.pick(m.d, m.logits, n, temp, q, tokens);
+        engine->clock.lap(3);
+        engine->clock.record(3, m.d.s);
+        if (engine->clock.on) m.d.sync();
+        engine->clock.print(n);
         return 0;
     } catch (const std::exception& e) {
         error = e.what();

@@ -1,0 +1,17 @@
+series,variant,kept_per_bin,anchors,median_us,default_median_us,accepted_change,accepted_se,cutoff_accepted_change,cutoff_accepted_se
+attention bits,4 bits,4,6120,1964,2127,-0.0884,0.0072,-0.0851,0.0072
+attention bits,5 bits,4,6120,2036,2127,0.0071,0.0035,0.0191,0.0040
+"subspace, first calibration set",256 directions,4,6120,1708,2094,-0.3743,0.0137,-0.3235,0.0130
+"subspace, first calibration set",320 directions,4,6120,1719,2094,-0.2348,0.0109,-0.2000,0.0103
+"subspace, first calibration set",384 directions,4,6120,1757,2094,-0.1088,0.0070,-0.0842,0.0064
+"subspace, larger calibration set",512 directions,4,6120,1829,,-0.0269,0.0036,,
+"subspace, larger calibration set",512 directions,8,6120,1910,,-0.0049,0.0022,,
+"subspace, larger calibration set",384 directions,8,6120,1846,,-0.0152,0.0029,,
+recent tokens in place of others,full screen,4,6120,2096,2099,-0.3198,0.0142,,
+recent tokens in place of others,full screen,2,6120,2062,2099,-0.5177,0.0168,,
+recent tokens in place of others,384 directions,4,6120,1767,2099,-0.3652,0.0148,,
+recent tokens in place of others,512 directions,4,6120,1835,2099,-0.3288,0.0144,,
+recent tokens in place of others,512 directions,8,6120,1903,2099,-0.1166,0.0082,,
+recent tokens added,full screen,4,6120,2112,2101,,,,
+recent tokens added,384 directions,4,6120,1782,2101,,,,
+recent tokens added,512 directions,4,6120,1838,2101,,,,

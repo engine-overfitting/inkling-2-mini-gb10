@@ -1,0 +1,62 @@
+series,rep,arm,setting,image,first_ms,chunk_ms,mean_ms,best_ms,logits_digest
+distant ring,0,old,three settings off,245760,2170.204,1896.4 1888.7,1892.6,1888.7,76a3dc2d7592
+distant ring,0,r1604,distant ring of 16 warps and 4 pages,245760,1772.219,2398.9 1483.4,1941.2,1483.4,76a3dc2d7592
+distant ring,0,r1608,distant ring of 16 warps and 8 pages,245760,1763.895,2370.1 2381.9,2376.0,2370.1,76a3dc2d7592
+distant ring,0,r1612,distant ring of 16 warps and 12 pages,245760,1759.757,2456.4 2281.1,2368.7,2281.1,76a3dc2d7592
+distant ring,0,r804,distant ring of 8 warps and 4 pages,245760,2714.736,1500.1 2493.3,1996.7,1500.1,76a3dc2d7592
+distant ring,0,r806,distant ring of 8 warps and 6 pages,245760,1772.785,1485.4 1498.3,1491.8,1485.4,76a3dc2d7592
+distant ring,0,r403,distant ring of 4 warps and 3 pages,245760,1822.697,1535.4 2402.1,1968.8,1535.4,76a3dc2d7592
+distant ring,0,s44,weights shared 4x4,245760,2176.764,1892.3 1901.8,1897.0,1892.3,76a3dc2d7592
+distant ring,0,s42,weights shared 4x2,245760,2208.605,1896.3 1902.2,1899.2,1896.3,76a3dc2d7592
+distant ring,0,s24,weights shared 2x4,245760,2171.385,1886.2 1894.6,1890.4,1886.2,76a3dc2d7592
+distant ring,0,s41,weights shared 4x1,245760,2221.929,1941.2 1941.9,1941.5,1941.2,76a3dc2d7592
+distant ring,0,s28,weights shared 2x8,245760,2165.736,2852.6 1895.5,2374.1,1895.5,76a3dc2d7592
+distant ring,0,old2,three settings off,245760,2191.936,1898.7 1905.3,1902.0,1898.7,76a3dc2d7592
+window ring,0,old,three settings off,4096,1170.269,930.2 941.5 955.0 970.4,949.3,930.2,e6a29ef10d8d
+window ring,0,w404,window ring of 4 warps and 4 tiles,4096,1149.366,892.7 901.7 914.7 935.0,911.0,892.7,e6a29ef10d8d
+window ring,0,w408,window ring of 4 warps and 8 tiles,4096,1136.827,897.0 899.6 916.5 936.5,912.4,897.0,e6a29ef10d8d
+window ring,0,w406,window ring of 4 warps and 6 tiles,4096,1143.356,896.7 902.3 917.5 940.0,914.1,896.7,e6a29ef10d8d
+window ring,0,w608,window ring of 6 warps and 8 tiles,4096,1150.939,897.2 904.3 920.5 939.8,915.4,897.2,e6a29ef10d8d
+window ring,0,w612,window ring of 6 warps and 12 tiles,4096,1153.523,900.3 910.2 922.0 943.0,918.9,900.3,e6a29ef10d8d
+window ring,0,w1216,window ring of 12 warps and 16 tiles,4096,1164.393,906.8 915.3 927.1 944.2,923.4,906.8,e6a29ef10d8d
+window ring,0,kv,paired loads in prepare_kv,4096,1187.569,931.6 944.2 955.0 971.4,950.6,931.6,e6a29ef10d8d
+window ring,0,r806,distant ring of 8 warps and 6 pages,4096,1172.967,930.3 916.7 927.0 938.5,928.1,916.7,e6a29ef10d8d
+window ring,0,old2,three settings off,4096,1179.725,934.5 936.3 953.8 973.6,949.6,934.5,e6a29ef10d8d
+pieces,0,old,three settings off,4096,1183.059,932.9 941.6 954.0 971.8,950.1,932.9,e6a29ef10d8d
+pieces,0,s44,weights shared 4x4,4096,1200.811,949.8 950.0 964.0 983.6,961.8,949.8,e6a29ef10d8d
+pieces,0,s42,weights shared 4x2,4096,1191.056,935.3 948.3 965.6 983.0,958.0,935.3,e6a29ef10d8d
+pieces,0,s41,weights shared 4x1,4096,1236.39,972.9 991.8 1002.3 1026.6,998.4,972.9,e6a29ef10d8d
+pieces,0,s24,weights shared 2x4,4096,1185.757,929.7 940.5 952.5 970.1,948.2,929.7,e6a29ef10d8d
+pieces,0,s22,weights shared 2x2,4096,1196.528,935.8 945.0 963.2 974.8,954.7,935.8,e6a29ef10d8d
+pieces,0,s14,weights shared 1x4,4096,1193.783,939.7 946.5 957.4 977.3,955.2,939.7,e6a29ef10d8d
+pieces,0,s44d4,"weights shared 4x4, down product and sum in 4 column batches",4096,1198.168,956.8 967.8 977.4 1002.3,976.1,956.8,e6a29ef10d8d
+pieces,0,s44d12,"weights shared 4x4, down product and sum in 12 column batches",4096,1253.721,1008.7 1020.7 1030.3 1054.3,1028.5,1008.7,e6a29ef10d8d
+pieces,0,s42d8,"weights shared 4x2, down product and sum in 8 column batches",4096,1228.884,974.8 985.9 1000.4 1009.3,992.6,974.8,e6a29ef10d8d
+pieces,0,s42d24,"weights shared 4x2, down product and sum in 24 column batches",4096,1343.566,1101.9 1107.9 1120.1 1134.7,1116.1,1101.9,e6a29ef10d8d
+pieces,0,s44u8,"weights shared 4x4, up product in 8 pieces",4096,1190.653,939.9 946.2 964.3 980.6,957.7,939.9,e6a29ef10d8d
+pieces,0,s44u16,"weights shared 4x4, up product in 16 pieces",4096,1163.078,929.4 928.2 946.0 953.5,939.3,928.2,e6a29ef10d8d
+pieces,0,s44u32,"weights shared 4x4, up product in 32 pieces",4096,1164.614,913.9 926.8 939.8 955.2,933.9,913.9,e6a29ef10d8d
+pieces,0,s41u16d16,"weights shared 4x1, up product in 16 pieces, down product and sum in 16 column batches",4096,1304.046,1047.0 1055.2 1067.5 1089.9,1064.9,1047.0,e6a29ef10d8d
+pieces,0,old2,three settings off,4096,1197.538,1389.7 939.5 956.1 976.3,1065.4,939.5,e6a29ef10d8d
+deep,0,rw,"distant ring 8x6, window ring 4x4",4096,1138.815,893.0 877.8 882.7 892.4,886.5,877.8,e6a29ef10d8d
+deep,0,u32s24,"distant ring 8x6, window ring 4x4, up product in 32 pieces, weights shared 2x4",4096,1113.418,874.7 850.3 860.6 865.7,862.8,850.3,e6a29ef10d8d
+deep,0,u32s22,"distant ring 8x6, window ring 4x4, up product in 32 pieces, weights shared 2x2",4096,1131.109,876.0 856.8 859.2 871.3,865.8,856.8,e6a29ef10d8d
+deep,0,u32s44,"distant ring 8x6, window ring 4x4, up product in 32 pieces, weights shared 4x4",4096,1119.265,878.8 864.9 868.7 871.3,870.9,864.9,e6a29ef10d8d
+deep,0,u64s44,"distant ring 8x6, window ring 4x4, up product in 64 pieces, weights shared 4x4",4096,1150.764,913.2 893.3 901.8 907.6,904.0,893.3,e6a29ef10d8d
+deep,0,u24s44,"distant ring 8x6, window ring 4x4, up product in 24 pieces, weights shared 4x4",4096,1126.465,882.2 858.6 871.5 874.9,871.8,858.6,e6a29ef10d8d
+deep,0,rw2,"distant ring 8x6, window ring 4x4",4096,1150.84,894.8 877.3 886.3 890.9,887.3,877.3,e6a29ef10d8d
+deep,0,old,three settings off,983040,5445.201,4756.3 5131.0,4943.7,4756.3,87cff66c239d
+deep,0,r806,"distant ring of 8 warps and 6 pages, window ring 4x4",983040,4584.815,5010.0 4970.2,4990.1,4970.2,87cff66c239d
+deep,0,r1604,"distant ring of 16 warps and 4 pages, window ring 4x4",983040,5550.138,5008.2 5009.0,5008.6,5008.2,87cff66c239d
+deep,0,r1608,"distant ring of 16 warps and 8 pages, window ring 4x4",983040,4493.985,5180.7 3843.8,4512.2,3843.8,87cff66c239d
+deep,0,r804,"distant ring of 8 warps and 4 pages, window ring 4x4",983040,4658.442,5011.4 5006.9,5009.1,5006.9,87cff66c239d
+deep,0,r806b,"distant ring of 8 warps and 6 pages, window ring 4x4",983040,4306.667,5007.2 5007.8,5007.5,5007.2,87cff66c239d
+deep,0,old2,three settings off,983040,7204.096,5664.8 6788.2,6226.5,5664.8,87cff66c239d
+final,0,base,the previous build,4096,1182.796,926.2 936.5 952.5 972.3,946.9,926.2,e6a29ef10d8d
+final,0,old,three settings off,4096,1201.264,926.8 937.5 950.1 966.9,945.3,926.8,e6a29ef10d8d
+final,0,new,GB10_FILL_RING=1 GB10_FILL_WINDOW=1 GB10_PROMPT_PIECES=32,4096,1128.256,869.0 849.1 850.0 860.9,857.2,849.1,e6a29ef10d8d
+final,1,new,GB10_FILL_RING=1 GB10_FILL_WINDOW=1 GB10_PROMPT_PIECES=32,4096,1110.22,861.1 837.9 854.3 861.6,853.7,837.9,e6a29ef10d8d
+final,1,old,three settings off,4096,1183.323,934.7 935.5 954.5 964.1,947.2,934.7,e6a29ef10d8d
+final,1,base,the previous build,4096,1206.343,930.1 939.7 958.4 965.3,948.4,930.1,e6a29ef10d8d
+final,0,base,the previous build,245760,2143.884,1884.7,1884.7,1884.7,0ad984abb042
+final,0,new,GB10_FILL_RING=1 GB10_FILL_WINDOW=1 GB10_PROMPT_PIECES=32,245760,1694.297,1415.8,1415.8,1415.8,0ad984abb042

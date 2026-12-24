@@ -1,9 +1,11 @@
 #include "draft.cuh"
+#include "early.cuh"
 
 namespace {
 constexpr int W = 4096, F = 6912, Groups = 144;
 
 __global__ void norm_rows(const B* x, const B* norm, B* out) {
+    ready();
     int t = blockIdx.x;
     float data[9], ss = 0;
 #pragma unroll
@@ -205,6 +207,8 @@ __global__ void transitions(DraftScores* out, const float* logits, int token, co
 }
 } // namespace
 
+#include "proposal.cuh"
+
 Draft::Draft(Model& m, const char* path) : w(m.d, path, Archive::DFlash) {
     auto& d = m.d;
     auto& pool = d.pool;
@@ -240,6 +244,15 @@ Draft::Draft(Model& m, const char* path) : w(m.d, path, Archive::DFlash) {
         for (auto mat : {&l.gate, &l.up, &l.down}) mat->prepare(d, bits);
         l.qn = w.at(a + "q_norm.weight", 128);
         l.kn = w.at(a + "k_norm.weight", 128);
+    }
+    reserve(m);
+}
+
+// Caches and scratch memory, separate from the weights for the kernel test.
+void Draft::reserve(Model& m) {
+    auto& d = m.d;
+    auto& pool = d.pool;
+    for (auto& l : layers) {
         l.keys = pool.get<B>(K * 2 * W);
         l.values = pool.get<B>(K * 2 * W);
     }
@@ -263,12 +276,19 @@ Draft::Draft(Model& m, const char* path) : w(m.d, path, Archive::DFlash) {
     logits = pool.get<float>(7 * Padded);
     top = pool.get<int>(7 * Bins * 16);
     scores = pool.get<DraftScores>(1);
+    prepare_fused(m);
     d.sync();
+}
+
+Draft::~Draft() {
+    for (auto g : graphs)
+        if (g) cudaGraphExecDestroy(g);
 }
 
 void Draft::condition(Model& m, int start, int end) {
     start = std::max(start, end - 2047);
     int n = end - start;
+    pending = 0;
     if (!n) return;
     auto& d = m.d;
     int first = std::min(n, Ring - start % Ring);
@@ -280,16 +300,33 @@ void Draft::condition(Model& m, int start, int end) {
         src = features;
     }
     fc.run(d, src, n, context);
+    if (fused && n <= MaxCheck) {
+        // The rest is captured with the query block. This launch also
+        // covers the time the host needs to submit the graph.
+        pending = n;
+        return;
+    }
     norm_rows<<<n, 256, 0, d.s>>>(context, projected_norm, context);
+    if (narrow) GPU(cudaMemcpyAsync(at + 2, &start, sizeof(int), cudaMemcpyHostToDevice, d.s));
     for (auto& l : layers) {
         parallel(d, n, {{l.k, context, k}, {l.v, context, v}});
-        rotate<false><<<dim3(8, n), 64, 0, d.s>>>(k, v, start, l.kn, l.keys, l.values);
+        if (narrow)
+            place_long(m, l, n);
+        else
+            rotate<false><<<dim3(8, n), 64, 0, d.s>>>(k, v, start, l.kn, l.keys, l.values);
     }
 }
 
 void Draft::propose(Model& m, int pos, int anchor, DraftScores* host) {
     auto& d = m.d;
     auto s = d.s;
+    if (fused) {
+        launch(m, pos, anchor);
+        if (mark) GPU(cudaEventRecord(*mark, s));
+        GPU(cudaMemcpyAsync(host, scores, sizeof(*host), cudaMemcpyDeviceToHost, s));
+        d.sync();
+        return;
+    }
     start_block<<<8, 256, 0, s>>>(m.embed, m.embed_norm, anchor, residual);
     for (auto& l : layers) {
         for (int side = 0; side < 2; side++) {

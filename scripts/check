@@ -21,6 +21,7 @@ build_kernel_tests(){
     nvcc "${flags[@]}" tests/sampling.cu runtime/cuda/sample.cu -o .run/test-sampling -lcublas
     nvcc "${flags[@]}" tests/transport.cu -o .run/test-transport -lcublas
     nvcc "${flags[@]}" tests/attention.cu runtime/cuda/attention.cu -o .run/test-attention -lcublas
+    nvcc "${flags[@]}" --expt-relaxed-constexpr tests/drafter.cu runtime/cuda/{dense,screen}.cu -o .run/test-drafter -lcublas
 }
 if [[ ${1-} == --sanitizers ]]; then
     command -v compute-sanitizer >/dev/null
@@ -31,19 +32,28 @@ if [[ ${1-} == --instrument ]]; then
     export GB10_TIGHT=15 GB10_BRIDGE=2
     compute-sanitizer --version
     check=(compute-sanitizer --error-exitcode 13)
-    for target in transport attention sampling; do
+    for target in transport attention sampling drafter; do
         echo "Checking $target"
         "${check[@]}" --tool memcheck --leak-check full --padding 32 ".run/test-$target" 512
         "${check[@]}" --tool synccheck --num-cuda-barriers 64 ".run/test-$target" 512
     done
-    "${check[@]}" --tool racecheck --racecheck-report analysis --num-cuda-barriers 64 .run/test-attention
-    "${check[@]}" --tool initcheck .run/test-attention
+    kernels=()
+    for name in open_block side_conv head_rows rotate_block draft_scan draft_merge close_block gate_up \
+        rescore_list best16 link_scores; do
+        kernels+=(--kernel-name "kns=$name")
+    done
+    race=("${check[@]}" --tool racecheck --racecheck-report analysis --num-cuda-barriers 64)
+    "${race[@]}" .run/test-attention
+    # Preparing the weights takes the race detector minutes.
+    "${race[@]}" "${kernels[@]}" .run/test-drafter brief
+    for target in attention drafter; do "${check[@]}" --tool initcheck ".run/test-$target"; done
     exit
 fi
 if [[ ${1-} == --device ]]; then
     .run/test-sampling 32768
     .run/test-transport
     GB10_TIGHT=15 GB10_BRIDGE=2 .run/test-attention
+    .run/test-drafter
     cargo test --release --manifest-path runtime/Cargo.toml --locked -- --ignored --test-threads=1
     GB10_CAP=16384 "$py" tests/live.py
     exit

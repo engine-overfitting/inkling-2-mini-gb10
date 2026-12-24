@@ -12,7 +12,12 @@ inline bool listed(const char* name) {
                                   "many",         "few_rows",     "select8",     "group_routes", "encode4",
                                   "encode8",      "multiply",     "sum8",        "pack_query",  "project",
                                   "filter",       "refine",       "reset_logits", "few_rows3", "normalize_pairs",
-                                  "controls",     "gates"};
+                                  "controls",     "gates",        "part_mass",   "above",       "refine_list",
+                                  "open_block",   "side_conv",    "close_block", "rotate_block", "draft_scan",
+                                  "draft_merge",  "gate_up",      "rescore_list", "best16",      "link_scores",
+                                  "head_rows",
+                                  "place_context", "norm_rows",   "compose",     "settle",      "prepare_bias",
+                                  "route"};
     // Accept only kernels of this executable's anonymous namespaces:
     // _ZN<len>_GLOBAL__N_...<len><name>... in mangled form.
     if (std::strncmp(name, "_ZN", 3)) return false;
@@ -23,6 +28,9 @@ inline bool listed(const char* name) {
     p = end + a;
     long b = std::strtol(p, &end, 10);
     if (b <= 0) return false;
+    if ((fusion() & EncodeDrained) && b == 7 &&
+        (!std::strncmp(end, "encode4ILb1E", 12) || !std::strncmp(end, "encode8ILb1E", 12)))
+        return false;
     for (auto n : names)
         if (long(std::strlen(n)) == b && !std::strncmp(end, n, b)) return true;
     return false;

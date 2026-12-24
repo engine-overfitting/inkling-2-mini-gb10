@@ -3,6 +3,8 @@
 //! These are off-policy predictions. Never report their cost as tok/s.
 //! First input line contains the prompt prefix. Subsequent lines contain
 //! a branch name, prompt suffix length, suffix IDs and response IDs.
+//! DRAFT_DUMP=FILE also writes every DFlash2 table (7 x 16 IDs, then
+//! 7 x 16 x 16 scores, 32-bit little endian) for tools/draft_diff.py.
 #[path = "../src/gpu.rs"]
 #[allow(dead_code)]
 mod gpu;
@@ -10,7 +12,7 @@ mod gpu;
 use gpu::{Engine, MAX_ROWS};
 use std::{
     env,
-    io::{self, BufRead},
+    io::{self, BufRead, Write},
     path::PathBuf,
     time::Instant,
 };
@@ -45,6 +47,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         engine.forward(i * MAX_ROWS, ids, 0, None)?;
     }
     engine.checkpoint(base, true)?;
+    let mut dump =
+        env::var_os("DRAFT_DUMP").map(std::fs::File::create).transpose()?.map(io::BufWriter::new);
     for line in lines {
         let line = line?;
         let mut parts = line.split_whitespace();
@@ -72,6 +76,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
             } else {
                 let r = engine.draft(last, pos, id)?;
+                if let Some(file) = &mut dump {
+                    for id in r.ids.as_flattened() {
+                        file.write_all(&id.to_le_bytes())?;
+                    }
+                    for v in r.scores.as_flattened().as_flattened() {
+                        file.write_all(&v.to_le_bytes())?;
+                    }
+                }
                 let mut prev = 0;
                 for i in 0..7 {
                     (prev, confidence[i]) = candidate(&r.scores[i][prev]);

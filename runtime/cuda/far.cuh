@@ -8,17 +8,19 @@
 // Hadamard H, fixed signs D). Each position keeps one scale for K and one for
 // V and 5-bit codes stored as bit planes in MMA fragment order, so that the
 // leading planes alone decode to a coarser uniform code:
-//   G0 (800 B per tile): K top two bits, K scales, K third bit.
-//   G1, tier 1 (1,056 B): K fourth bit, V top three bits, V scales.
-//   G2, tier 2 (768 B): K fifth bit, V fourth and fifth bits.
-// A warp of 16 query rows scores each 16-position tile from the first 544 B
-// (Screen = 2) or all of G0 (Screen = 3) and reads G1 only when some row
+//   G0 (544 B per tile): K top two bits, K scales.
+//   G1, tier 1 (1,056 B): K third and fourth bits, V top two bits, V scales.
+//   G2, tier 2 (1,024 B): K fifth bit, V fourth, fifth and third bits.
+// Each group is one array, so that the screen reads one contiguous stream.
+// A warp of 16 query rows scores each 16-position tile from G0 (Screen = 2)
+// or G0 and the third key bit (Screen = 3) and reads G1 only when some row
 // comes within t1 nats of its known maximum, G2 within t2 nats. Flags: bit 0
 // refines tier-1 keys with the fourth bit, bit 1 reads only the top two
-// value bits for tier-1 tiles (stripe kernels; the all-rows kernel keeps 3). A skipped tile adds its mass to the normalizer and, through the
-// block mean, to the numerator. Queries are rotated before the scan and the
+// value bits for tier-1 tiles (stripe kernels; the all-rows kernel keeps 3).
+// A skipped tile adds its mass to the normalizer and, through the block mean,
+// to the numerator. Queries are rotated before the scan and the
 // distant numerator is rotated back in the merge.
-constexpr int Far0 = 200, Far1 = 264, Far2 = 192;
+constexpr int Far0 = 136, Far1 = 264, Far2 = 256;
 constexpr float Root = 0.08838834764831845f;
 
 DEV float far_sign(int c) {
@@ -137,18 +139,18 @@ __global__ void __launch_bounds__(128)
         U* a2 = g2 + index * Far2;
         const U* sk = reinterpret_cast<const U*>(scale[0]);
         const U* sv = reinterpret_cast<const U*>(scale[1]);
-        // G0: K hi2, K scales, K b2. G1: K b1, V hi2 + b2, V scales.
-        // G2: K b0, V b1, V b0.
+        // G0: K hi2, K scales. G1: K b2, K b1, V hi2, V scales.
+        // G2: K b0, V b1, V b0, V b2.
         a0[t] = planes[0][t];
         if (t < 8) a0[128 + t] = sk[t];
-        if (t < 64) a0[136 + t] = planes[0][128 + t];
-        if (t < 64) a1[t] = planes[0][192 + t];
-        for (int j = t; j < 192; j += 128) a1[64 + j] = planes[1][j];
+        for (int j = t; j < 128; j += 128) a1[j] = planes[0][128 + j];
+        a1[128 + t] = planes[1][t];
         if (t < 8) a1[256 + t] = sv[t];
         if (t < 64) {
             a2[t] = planes[0][256 + t];
             a2[64 + t] = planes[1][192 + t];
             a2[128 + t] = planes[1][256 + t];
+            a2[192 + t] = planes[1][128 + t];
         }
         __syncthreads();
         for (int j = t; j < 640; j += 128) (&planes[0][0])[j] = 0;
@@ -183,16 +185,17 @@ template <int Screen> struct FarHead {
     U k[Screen == 3 ? 6 : 4], s[2];
 };
 
-template <int Screen> DEV FarHead<Screen> far_head(const U* g0, size_t index) {
-    const U* p = g0 + index * Far0;
+template <int Screen> DEV FarHead<Screen> far_head(const KV& kv, size_t index) {
+    const U* p = kv.far0 + index * Far0;
     FarHead<Screen> f;
 #pragma unroll
     for (int j = 0; j < 4; j++) f.k[j] = p[j * 32 + lane()];
     f.s[0] = p[128 + lane() % 4];
     f.s[1] = p[132 + lane() % 4];
     if constexpr (Screen == 3) {
-        f.k[4] = p[136 + lane()];
-        f.k[5] = p[168 + lane()];
+        p = kv.far1 + index * Far1;
+        f.k[4] = p[lane()];
+        f.k[5] = p[32 + lane()];
     }
     return f;
 }
@@ -269,7 +272,7 @@ __global__ void __launch_bounds__(128, 3)
         }
     };
     FarHead<Screen> next{};
-    if (a < b) next = far_head<Screen>(kv.far0, base + a);
+    if (a < b) next = far_head<Screen>(kv, base + a);
     for (int tile = a; tile < b; tile++) {
         if (tile / 64 != current) {
             flush();
@@ -285,7 +288,7 @@ __global__ void __launch_bounds__(128, 3)
         }
         size_t index = base + tile;
         FarHead<Screen> f = next;
-        if (tile + 1 < b) next = far_head<Screen>(kv.far0, index + 1);
+        if (tile + 1 < b) next = far_head<Screen>(kv, index + 1);
         float raw[8] = {};
 #pragma unroll
         for (int i = 0; i < 8; i++) {
@@ -323,18 +326,18 @@ __global__ void __launch_bounds__(128, 3)
         U kb2[2] = {}, kb1[2] = {}, kb0[2] = {}, vh[4], vb2[2], vb1[2] = {}, vb0[2] = {}, vs[2];
         bool refine = (k1 & 1) || hit2, narrow = (k1 & 2) && !hit2;
         if (Screen == 2) {
-            kb2[0] = kv.far0[index * Far0 + 136 + lane()];
-            kb2[1] = kv.far0[index * Far0 + 168 + lane()];
+            kb2[0] = p1[0];
+            kb2[1] = p1[32];
         }
         if (refine) {
-            kb1[0] = p1[0];
-            kb1[1] = p1[32];
+            kb1[0] = p1[64];
+            kb1[1] = p1[96];
         }
 #pragma unroll
-        for (int j = 0; j < 4; j++) vh[j] = p1[64 + 32 * j];
+        for (int j = 0; j < 4; j++) vh[j] = p1[128 + 32 * j];
         if (!narrow) {
-            vb2[0] = p1[192];
-            vb2[1] = p1[224];
+            vb2[0] = p2[192];
+            vb2[1] = p2[224];
         }
         vs[0] = kv.far1[index * Far1 + 256 + l];
         vs[1] = kv.far1[index * Far1 + 260 + l];
@@ -547,18 +550,18 @@ __global__ void __launch_bounds__(128)
         const U* p1 = kv.far1 + index * Far1 + lane();
         const U* p2 = kv.far2 + index * Far2 + lane();
         if (Screen == 2) {
-            t.kb2[0] = kv.far0[index * Far0 + 136 + lane()];
-            t.kb2[1] = kv.far0[index * Far0 + 168 + lane()];
+            t.kb2[0] = p1[0];
+            t.kb2[1] = p1[32];
         }
         if (refine || t.hit2) {
-            t.kb1[0] = p1[0];
-            t.kb1[1] = p1[32];
+            t.kb1[0] = p1[64];
+            t.kb1[1] = p1[96];
         }
 #pragma unroll
-        for (int j = 0; j < 4; j++) t.vh[j] = p1[64 + 32 * j];
+        for (int j = 0; j < 4; j++) t.vh[j] = p1[128 + 32 * j];
         if (!narrow || t.hit2) {
-            t.vb2[0] = p1[192];
-            t.vb2[1] = p1[224];
+            t.vb2[0] = p2[192];
+            t.vb2[1] = p2[224];
         }
         t.vs[0] = kv.far1[index * Far1 + 256 + l];
         t.vs[1] = kv.far1[index * Far1 + 260 + l];
@@ -710,16 +713,16 @@ __global__ void __launch_bounds__(128)
         }
     };
     if (a < b) {
-        FarHead<Screen> h0 = far_head<Screen>(kv.far0, base + a), h1{};
-        if (a + 1 < b) h1 = far_head<Screen>(kv.far0, base + a + 1);
+        FarHead<Screen> h0 = far_head<Screen>(kv, base + a), h1{};
+        if (a + 1 < b) h1 = far_head<Screen>(kv, base + a + 1);
         FarTile cur, nxt;
         screen(a, h0, cur);
         h0 = h1;
-        if (a + 2 < b) h1 = far_head<Screen>(kv.far0, base + a + 2);
+        if (a + 2 < b) h1 = far_head<Screen>(kv, base + a + 2);
         for (int tile = a; tile < b; tile++) {
             if (tile + 1 < b) screen(tile + 1, h0, nxt);
             h0 = h1;
-            if (tile + 3 < b) h1 = far_head<Screen>(kv.far0, base + tile + 3);
+            if (tile + 3 < b) h1 = far_head<Screen>(kv, base + tile + 3);
             process(tile, cur);
             cur = nxt;
         }
@@ -729,6 +732,689 @@ __global__ void __launch_bounds__(128)
         atomicAdd(tally, (unsigned long long)max(0, b - a));
         atomicAdd(tally + 1, (unsigned long long)count1);
         atomicAdd(tally + 2, (unsigned long long)count2);
+    }
+#pragma unroll
+    for (int y = 0; y < 2; y++) {
+        int r = y ? r1 : r0;
+        float sum = four<false>(z[y]);
+        if (row0 + 8 * y >= 3 * n) continue;
+        float* dst = partial + (r * slots + HotParts + part) * Stride;
+        if (!l) {
+            dst[128] = m[y];
+            dst[129] = sum;
+        }
+#pragma unroll
+        for (int i = 0; i < 16; i++)
+            reinterpret_cast<float2*>(dst)[4 * i + l] = {acc[i][2 * y], acc[i][2 * y + 1]};
+    }
+}
+
+// Copies from global to shared memory that complete on an mbarrier in shared
+// memory, so that reads in flight hold no registers.
+DEV U far_shared(const void* p) {
+    U a;
+    asm volatile("{ .reg .u64 s; cvta.to.shared.u64 s, %1; cvt.u32.u64 %0, s; }" : "=r"(a) : "l"(p) : "memory");
+    return a;
+}
+
+DEV void far_expect(U gate, U bytes) {
+    asm volatile("mbarrier.arrive.expect_tx.shared::cta.b64 _, [%0], %1;" ::"r"(gate), "r"(bytes) : "memory");
+}
+
+DEV void far_copy(U to, const void* from, U bytes, U gate) {
+    asm volatile("cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [%0], [%1], %2, [%3];" ::"r"(to),
+                 "l"(from), "r"(bytes), "r"(gate)
+                 : "memory");
+}
+
+DEV void far_wait(U gate, U parity) {
+    asm volatile("{ .reg .pred p; again: mbarrier.try_wait.parity.shared::cta.b64 p, [%0], %1; @!p bra again; }" ::"r"(
+                     gate),
+                 "r"(parity)
+                 : "memory");
+}
+
+DEV int far_job(const FarOrder* order, int parts) {
+    int id = blockIdx.y * parts + blockIdx.x;
+    return order && order->parts == parts ? order->job[id] : id;
+}
+
+// Rank the costs of the call that has just finished, by its merge.
+DEV void far_rank(FarOrder* order, int parts) {
+    int id = blockIdx.x * 128 + threadIdx.x, jobs = 8 * parts;
+    if (!order || id >= jobs) return;
+    int mine = order->cost[id], rank = 0;
+    for (int j = 0; j < jobs; j += 8) {
+        uint4 v = *reinterpret_cast<const uint4*>(order->cost + j);
+        U w[4] = {v.x, v.y, v.z, v.w};
+#pragma unroll
+        for (int k = 0; k < 8; k++) {
+            int other = (w[k / 2] >> (k % 2 * 16)) & 0xffff;
+            rank += other > mine || (other == mine && j + k < id);
+        }
+    }
+    order->job[rank] = id;
+    if (!id) order->parts = parts;
+}
+
+// All stripes of one (KV head, part) in one CTA, one warp each. The tiles
+// pass through shared memory: thread 0 requests the screen bytes in runs of
+// `Run` tiles, `Runs` runs ahead, and once every stripe has voted the union
+// of the tiers they need, one tile before it is accumulated. Each stripe
+// keeps its own vote, bounds and operation order: with Delta = false the
+// arithmetic is that of far_scan, with true that of far_pipe. `Slim` parks
+// 2 KiB less per block of two stripes. In a trace of start and end times five
+// blocks of 16,240 bytes ran at once on an SM, not the six that its 100 KiB
+// and the registers suggest; the smaller block is meant to make room for the
+// sixth. Calls of six to eight rows took about 1% less time.
+template <int S, bool Delta, int Runs, int Run, bool Slim = false>
+__global__ void __launch_bounds__(32 * S, 12 / S)
+    far_share(const __half* __restrict__ qf, KV kv, Position pos, int n, int parts,
+              float* __restrict__ partial, const B* __restrict__ sink, int, float t1, float t2, int k1,
+              unsigned long long* tally, FarOrder* order) {
+    constexpr int Wide = Far1 + Far2;
+    __shared__ __align__(16) U heads[Runs * Run][Far0];
+    __shared__ __align__(16) U tiers[2][Wide];
+    __shared__ __align__(16) float vmean[2][128];
+    __shared__ __align__(16) __half kmean[2][128];
+    __shared__ unsigned long long gates[Runs + 2];
+    __shared__ int want[4];
+    // Screens set aside while a tier read is in flight: products, bias and
+    // scales of a tile to widen, or the scores of one that only adds mass.
+    // Slim keeps the bias in registers and reads the scales again.
+    __shared__ float held[S][2][Slim ? 8 : 12][32];
+    const int job = far_job(order, parts), h = job / parts, part = job % parts, start = warp() * 16;
+    int g = lane() / 4, l = lane() % 4;
+    int row0 = start + g, row1 = row0 + 8;
+    int r0 = row0 < 3 * n ? flat(h, row0) : 0, r1 = row1 < 3 * n ? flat(h, row1) : 0;
+    int slots = HotParts + parts;
+    int lo = 64, hi = max(64, kv.frontier(pos) / 16);
+    int a = lo + (hi - lo) * part / parts;
+    int count = lo + (hi - lo) * (part + 1) / parts - a;
+    int blocks = kv.capacity / 1024;
+    size_t base = size_t(h) * (kv.capacity / 16) + a;
+    bool refine = k1 & 1, narrow = k1 & 2;
+    U gate = far_shared(gates);
+    auto request = [&](int run) {
+        int i = run * Run, tiles = min(Run, count - i);
+        if (tiles <= 0) return;
+        U done = gate + 8 * (run % Runs);
+        int blk = (a + i) / 64, last = (a + i + tiles - 1) / 64;
+        if (i && (a + i) % 64) blk++;
+        far_expect(done, tiles * 4 * Far0 + (last - blk + 1) * 768);
+        far_copy(far_shared(heads[run % Runs * Run]), kv.far0 + (base + i) * Far0, tiles * 4 * Far0, done);
+        for (; blk <= last; blk++) {
+            size_t row = (size_t(h) * blocks + blk) * 128;
+            far_copy(far_shared(kmean[blk % 2]), kv.far_kmean + row, 256, done);
+            far_copy(far_shared(vmean[blk % 2]), kv.far_vmean + row, 512, done);
+        }
+    };
+    auto widen = [&](int i, int hit, U use) {
+        U done = gate + 8 * (Runs + use % 2), to = far_shared(tiers[use % 2]);
+        int from = hit & 2 ? 0 : narrow ? Far2 : 192;
+        far_expect(done, 4 * (Far1 + Far2 - from));
+        far_copy(to, kv.far1 + (base + i) * Far1, 4 * Far1, done);
+        if (from < Far2)
+            far_copy(to + 4 * (Far1 + from), kv.far2 + (base + i) * Far2 + from, 4 * (Far2 - from), done);
+    };
+    if (!threadIdx.x) {
+        for (int j = 0; j < Runs + 2; j++)
+            asm volatile("mbarrier.init.shared::cta.b64 [%0], 1;" ::"r"(gate + 8 * j) : "memory");
+        for (int j = 0; j < 4; j++) want[j] = 0;
+        for (int i = 0; i < Runs; i++) request(i);
+    }
+    uint4 qr[8];
+#pragma unroll
+    for (int i = 0; i < 8; i++) {
+        auto u = reinterpret_cast<const U*>(qf + r0 * 128 + i * 16 + l * 2);
+        auto v = reinterpret_cast<const U*>(qf + r1 * 128 + i * 16 + l * 2);
+        qr[i] = {u[0], v[0], u[4], v[4]};
+    }
+    float m[2], z[2] = {0, 0}, zb[2] = {0, 0}, near[2], close[2];
+    float acc[16][4] = {};
+#pragma unroll
+    for (int y = 0; y < 2; y++) {
+        m[y] = known_max(partial, sink, y ? r1 : r0, slots, HotParts, l);
+        bool valid = row0 + 8 * y < 3 * n;
+        near[y] = valid ? m[y] - t1 : 3e38f;
+        close[y] = valid && t2 > 0 ? m[y] - t2 : 3e38f;
+    }
+    int current = -1, scored = -1;
+    unsigned counts = 0; // tier-1 tiles, tier-2 tiles << 16
+    float kb[2] = {0, 0}, bias[2] = {0, 0}; // of the last scored tile, of the one before
+    __syncthreads();
+    // Scores of tile i with the leading key planes; returns this stripe's
+    // tier: 0, 1 or 3.
+    auto screen = [&](int i, float (&s)[8]) {
+        int blk = (a + i) / 64;
+        if (i % Run == 0) far_wait(gate + 8 * (i / Run % Runs), i / Run / Runs & 1);
+        if (blk != scored) {
+            scored = blk;
+            const __half* km = kmean[blk % 2] + 2 * l;
+            float c[4] = {};
+#pragma unroll
+            for (int j = 0; j < 8; j++)
+                dot<false>(c, qr[j], *reinterpret_cast<const U*>(km + 16 * j),
+                           *reinterpret_cast<const U*>(km + 16 * j + 8));
+            kb[0] = c[0];
+            kb[1] = c[2];
+        }
+        U hi[4];
+#pragma unroll
+        for (int j = 0; j < 4; j++) hi[j] = heads[i % (Runs * Run)][j * 32 + lane()];
+        float raw[8] = {};
+#pragma unroll
+        for (int j = 0; j < 8; j++) {
+            U k[4];
+#pragma unroll
+            for (int r = 0; r < 4; r++) k[r] = far_decode<2>(hi, nullptr, nullptr, nullptr, j, r);
+            dot<false>(raw, qr[j], k[0], k[1]);
+            dot<false>(raw + 4, qr[j], k[2], k[3]);
+        }
+        FarHead<2> f;
+        f.s[0] = heads[i % (Runs * Run)][128 + l];
+        f.s[1] = heads[i % (Runs * Run)][132 + l];
+        far_scores(raw, f, kb, s);
+        bool hit1 = false, hit2 = false;
+#pragma unroll
+        for (int y = 0; y < 2; y++) {
+            float top = fmaxf(fmaxf(s[2 * y], s[2 * y + 1]), fmaxf(s[2 * y + 4], s[2 * y + 5]));
+            hit1 |= top > near[y];
+            hit2 |= top > close[y];
+        }
+        int hit = !__any_sync(~0u, hit1) ? 0 : __any_sync(~0u, hit2) ? 3 : 1;
+        if (hit) {
+            if (!lane()) atomicOr(want + i % 4, hit);
+            float* keep = held[warp()][i % 2][0] + lane();
+#pragma unroll
+            for (int j = 0; j < 8; j++) keep[32 * j] = raw[j];
+            if constexpr (!Slim) {
+                keep[32 * 8] = kb[0];
+                keep[32 * 9] = kb[1];
+                reinterpret_cast<U&>(keep[32 * 10]) = f.s[0];
+                reinterpret_cast<U&>(keep[32 * 11]) = f.s[1];
+            }
+        }
+        return hit;
+    };
+    auto flush = [&]() {
+        if (current < 0) return;
+        const float* vm = vmean[current % 2] + 2 * l;
+#pragma unroll
+        for (int y = 0; y < 2; y++) {
+            float w = four<false>(zb[y]);
+            zb[y] = 0;
+#pragma unroll
+            for (int j = 0; j < 16; j++) {
+                float2 mu = *reinterpret_cast<const float2*>(vm + 8 * j);
+                acc[j][2 * y] = fmaf(w, mu.x, acc[j][2 * y]);
+                acc[j][2 * y + 1] = fmaf(w, mu.y, acc[j][2 * y + 1]);
+            }
+        }
+    };
+    // A tile below tier 1 adds only its mass.
+    auto add_mass = [&](int i, const float (&s)[8]) {
+        if ((a + i) / 64 != current) {
+            flush();
+            current = (a + i) / 64;
+        }
+#pragma unroll
+        for (int y = 0; y < 2; y++) {
+            float e = exp2f((s[2 * y] - m[y]) * LM) + exp2f((s[2 * y + 1] - m[y]) * LM) +
+                      exp2f((s[2 * y + 4] - m[y]) * LM) + exp2f((s[2 * y + 5] - m[y]) * LM);
+            z[y] += e;
+            zb[y] += e;
+        }
+    };
+    auto widened = [&](int i, int hit, U use) {
+        if ((a + i) / 64 != current) {
+            flush();
+            current = (a + i) / 64;
+        }
+        const float* keep = held[warp()][i % 2][0] + lane();
+        float raw[8], s[8], shift[2] = {bias[0], bias[1]};
+#pragma unroll
+        for (int j = 0; j < 8; j++) raw[j] = keep[32 * j];
+        FarHead<2> f;
+        if constexpr (Slim) {
+            f.s[0] = heads[i % (Runs * Run)][128 + l];
+            f.s[1] = heads[i % (Runs * Run)][132 + l];
+        } else {
+            shift[0] = keep[32 * 8];
+            shift[1] = keep[32 * 9];
+            f.s[0] = reinterpret_cast<const U&>(keep[32 * 10]);
+            f.s[1] = reinterpret_cast<const U&>(keep[32 * 11]);
+        }
+        if (Delta) far_scores(raw, f, shift, s);
+        bool deep = hit & 2;
+        counts += deep ? 0x10001 : 1;
+        far_wait(gate + 8 * (Runs + use % 2), use / 2 & 1);
+        const U* p = tiers[use % 2] + lane();
+        if (Delta)
+#pragma unroll
+            for (int j = 0; j < 8; j++) raw[j] = 0;
+        auto add = [&](const U* w, U one) {
+            U b[2] = {w[0], w[32]};
+#pragma unroll
+            for (int j = 0; j < 8; j++) {
+                U k[4];
+#pragma unroll
+                for (int r = 0; r < 4; r++) k[r] = far_bits(b[j / 4], 4 * r + j % 4, one);
+                dot<false>(raw, qr[j], k[0], k[1]);
+                dot<false>(raw + 4, qr[j], k[2], k[3]);
+            }
+        };
+        add(p, 0x4400u);
+        if (refine || deep) add(p + 64, 0x4000u);
+        if (deep) add(p + Far1, 0x3c00u);
+        if (Delta) {
+            float2 ka = __half22float2(reinterpret_cast<const __half2&>(f.s[0]));
+            float2 kc = __half22float2(reinterpret_cast<const __half2&>(f.s[1]));
+#pragma unroll
+            for (int j = 0; j < 8; j++)
+                s[j] = fmaf(raw[j], j < 4 ? j % 2 ? ka.y : ka.x : j % 2 ? kc.y : kc.x, s[j]);
+        } else {
+            far_scores(raw, f, shift, s);
+        }
+        float rescale[2];
+        bool grow = false;
+#pragma unroll
+        for (int y = 0; y < 2; y++) {
+            float* u = s + 2 * y;
+            float mm = fmaxf(m[y], four<true>(fmaxf(fmaxf(u[0], u[1]), fmaxf(u[4], u[5]))));
+            grow |= mm > m[y];
+            rescale[y] = exp2f((m[y] - mm) * LM);
+            m[y] = mm;
+        }
+        if (__any_sync(~0u, grow)) {
+#pragma unroll
+            for (int y = 0; y < 2; y++) {
+                z[y] *= rescale[y];
+                zb[y] *= rescale[y];
+#pragma unroll
+                for (int j = 0; j < 16; j++) {
+                    acc[j][2 * y] *= rescale[y];
+                    acc[j][2 * y + 1] *= rescale[y];
+                }
+            }
+        }
+        U vs[2] = {tiers[use % 2][256 + l], tiers[use % 2][260 + l]};
+        float2 va = __half22float2(reinterpret_cast<const __half2&>(vs[0]));
+        float2 vb = __half22float2(reinterpret_cast<const __half2&>(vs[1]));
+        float w[8];
+#pragma unroll
+        for (int y = 0; y < 2; y++) {
+            float* u = s + 2 * y;
+            float e0 = exp2f((u[0] - m[y]) * LM), e1 = exp2f((u[1] - m[y]) * LM);
+            float e4 = exp2f((u[4] - m[y]) * LM), e5 = exp2f((u[5] - m[y]) * LM);
+            float e = e0 + e1 + e4 + e5;
+            z[y] += e;
+            zb[y] += e;
+            w[2 * y] = e0 * va.x;
+            w[2 * y + 1] = e1 * va.y;
+            w[2 * y + 4] = e4 * vb.x;
+            w[2 * y + 5] = e5 * vb.y;
+        }
+        uint4 prob = {hp(w[0], w[1]), hp(w[2], w[3]), hp(w[4], w[5]), hp(w[6], w[7])};
+        auto value = [&](auto bits) {
+            constexpr int Bits = decltype(bits)::value;
+            U vh[4], b2[2] = {}, b1[2] = {}, b0[2] = {};
+#pragma unroll
+            for (int j = 0; j < 4; j++) vh[j] = p[128 + 32 * j];
+#pragma unroll
+            for (int j = 0; j < 2; j++) {
+                if (Bits >= 3) b2[j] = p[Far1 + 192 + 32 * j];
+                if (Bits >= 5) {
+                    b1[j] = p[Far1 + 64 + 32 * j];
+                    b0[j] = p[Far1 + 128 + 32 * j];
+                }
+            }
+#pragma unroll
+            for (int j = 0; j < 8; j++)
+#pragma unroll
+                for (int jj = 0; jj < 2; jj++)
+                    dot<false>(acc[2 * j + jj], prob, far_decode<Bits>(vh, b2, b1, b0, j, 2 * jj),
+                               far_decode<Bits>(vh, b2, b1, b0, j, 2 * jj + 1));
+        };
+        if (deep)
+            value(std::integral_constant<int, 5>{});
+        else if (narrow)
+            value(std::integral_constant<int, 2>{});
+        else
+            value(std::integral_constant<int, 3>{});
+    };
+    // Past the barrier every stripe has scored tile i and accumulated tile
+    // i - 2: the tiers of i - 2 and, at the second tile of a run, the screen
+    // bytes of the run before may be replaced. `uses` counts the tiles whose
+    // tiers were requested, `last` is this stripe's tier of tile i - 1.
+    U uses = 0, use = 0, load = 0;
+    int last = 0;
+    for (int i = 0; i <= count; i++) {
+        int hit = 0, any = 0;
+        if (i < count) {
+            {
+                float s[8];
+                hit = screen(i, s);
+                if (!hit && !last) add_mass(i, s);
+                if (!hit && last)
+#pragma unroll
+                    for (int j = 0; j < 8; j++) held[warp()][i % 2][j][lane()] = s[j];
+            }
+            __syncthreads();
+            any = want[i % 4];
+            if (!threadIdx.x) {
+                load += any & 2 ? 17 + 33 + 32 : any ? 17 + 33 : 17;
+                want[(i + 2) % 4] = 0;
+                if (any) widen(i, any, uses);
+                if (i % Run == 1 && i > Run) request(i / Run - 1 + Runs);
+            }
+        }
+        if (last) {
+            widened(i - 1, last, use);
+            if (!hit && i < count) {
+                float s[8];
+#pragma unroll
+                for (int j = 0; j < 8; j++) s[j] = held[warp()][i % 2][j][lane()];
+                add_mass(i, s);
+            }
+        }
+        last = hit;
+        bias[0] = kb[0];
+        bias[1] = kb[1];
+        use = uses;
+        uses += any != 0;
+    }
+    flush();
+    if (order && !threadIdx.x) order->cost[job] = min(load, 65535u);
+    if (tally && !lane()) {
+        atomicAdd(tally, (unsigned long long)max(0, count));
+        atomicAdd(tally + 1, (unsigned long long)(counts & 0xffff));
+        atomicAdd(tally + 2, (unsigned long long)(counts >> 16));
+    }
+#pragma unroll
+    for (int y = 0; y < 2; y++) {
+        int r = y ? r1 : r0;
+        float sum = four<false>(z[y]);
+        if (row0 + 8 * y >= 3 * n) continue;
+        float* dst = partial + (r * slots + HotParts + part) * Stride;
+        if (!l) {
+            dst[128] = m[y];
+            dst[129] = sum;
+        }
+#pragma unroll
+        for (int i = 0; i < 16; i++)
+            reinterpret_cast<float2*>(dst)[4 * i + l] = {acc[i][2 * y], acc[i][2 * y + 1]};
+    }
+}
+
+// far_share for one stripe with less shared memory per block, so that twelve
+// blocks reside on an SM instead of nine. A warp alone needs no union of the
+// votes and no block barrier, and the scores of the tile whose tiers are in
+// flight stay in registers. The arithmetic and its order are those of
+// far_pipe. `Runs` runs of `Run` tiles of screen bytes are in flight.
+template <int Runs, int Run>
+__global__ void __launch_bounds__(32, 12)
+    far_solo(const __half* __restrict__ qf, KV kv, Position pos, int n, int parts,
+             float* __restrict__ partial, const B* __restrict__ sink, int, float t1, float t2, int k1,
+             unsigned long long* tally, FarOrder* order) {
+    constexpr int Wide = Far1 + Far2, Ring = Runs * Run;
+    __shared__ __align__(16) U heads[Ring][Far0];
+    __shared__ __align__(16) U tiers[2][Wide];
+    __shared__ __align__(16) float vmean[2][128];
+    __shared__ __align__(16) __half kmean[2][128];
+    __shared__ unsigned long long gates[Runs + 2];
+    const int job = far_job(order, parts), h = job / parts, part = job % parts;
+    int g = lane() / 4, l = lane() % 4;
+    int row0 = g, row1 = row0 + 8;
+    int r0 = row0 < 3 * n ? flat(h, row0) : 0, r1 = row1 < 3 * n ? flat(h, row1) : 0;
+    int slots = HotParts + parts;
+    int lo = 64, hi = max(64, kv.frontier(pos) / 16);
+    int a = lo + (hi - lo) * part / parts;
+    int count = lo + (hi - lo) * (part + 1) / parts - a;
+    int blocks = kv.capacity / 1024;
+    size_t base = size_t(h) * (kv.capacity / 16) + a;
+    bool refine = k1 & 1, narrow = k1 & 2;
+    U gate = far_shared(gates);
+    auto request = [&](int run) {
+        int i = run * Run, tiles = min(Run, count - i);
+        if (tiles <= 0) return;
+        U done = gate + 8 * (run % Runs);
+        int blk = (a + i) / 64, end = (a + i + tiles - 1) / 64;
+        if (i && (a + i) % 64) blk++;
+        far_expect(done, tiles * 4 * Far0 + (end - blk + 1) * 768);
+        far_copy(far_shared(heads[run % Runs * Run]), kv.far0 + (base + i) * Far0, tiles * 4 * Far0, done);
+        for (; blk <= end; blk++) {
+            size_t row = (size_t(h) * blocks + blk) * 128;
+            far_copy(far_shared(kmean[blk % 2]), kv.far_kmean + row, 256, done);
+            far_copy(far_shared(vmean[blk % 2]), kv.far_vmean + row, 512, done);
+        }
+    };
+    if (!lane()) {
+        for (int j = 0; j < Runs + 2; j++)
+            asm volatile("mbarrier.init.shared::cta.b64 [%0], 1;" ::"r"(gate + 8 * j) : "memory");
+        for (int i = 0; i < Runs; i++) request(i);
+    }
+    uint4 qr[8];
+#pragma unroll
+    for (int i = 0; i < 8; i++) {
+        auto u = reinterpret_cast<const U*>(qf + r0 * 128 + i * 16 + l * 2);
+        auto v = reinterpret_cast<const U*>(qf + r1 * 128 + i * 16 + l * 2);
+        qr[i] = {u[0], v[0], u[4], v[4]};
+    }
+    float m[2], z[2] = {0, 0}, zb[2] = {0, 0}, kb[2] = {0, 0}, near[2], close[2];
+    float acc[16][4] = {};
+#pragma unroll
+    for (int y = 0; y < 2; y++) {
+        m[y] = known_max(partial, sink, y ? r1 : r0, slots, HotParts, l);
+        bool valid = row0 + 8 * y < 3 * n;
+        near[y] = valid ? m[y] - t1 : 3e38f;
+        close[y] = valid && t2 > 0 ? m[y] - t2 : 3e38f;
+    }
+    int current = -1, scored = -1;
+    unsigned counts = 0; // tier-1 tiles, tier-2 tiles << 16
+    __syncwarp();
+    // Scores of tile i with the leading key planes; returns its tier.
+    auto screen = [&](int i, float (&s)[8]) {
+        int blk = (a + i) / 64;
+        if (i % Run == 0) far_wait(gate + 8 * (i / Run % Runs), i / Run / Runs & 1);
+        if (blk != scored) {
+            scored = blk;
+            const __half* km = kmean[blk % 2] + 2 * l;
+            float c[4] = {};
+#pragma unroll
+            for (int j = 0; j < 8; j++)
+                dot<false>(c, qr[j], *reinterpret_cast<const U*>(km + 16 * j),
+                           *reinterpret_cast<const U*>(km + 16 * j + 8));
+            kb[0] = c[0];
+            kb[1] = c[2];
+        }
+        const U* p = heads[i % Ring];
+        U hi[4];
+#pragma unroll
+        for (int j = 0; j < 4; j++) hi[j] = p[j * 32 + lane()];
+        float raw[8] = {};
+#pragma unroll
+        for (int j = 0; j < 8; j++) {
+            U k[4];
+#pragma unroll
+            for (int r = 0; r < 4; r++) k[r] = far_decode<2>(hi, nullptr, nullptr, nullptr, j, r);
+            dot<false>(raw, qr[j], k[0], k[1]);
+            dot<false>(raw + 4, qr[j], k[2], k[3]);
+        }
+        FarHead<2> f;
+        f.s[0] = p[128 + l];
+        f.s[1] = p[132 + l];
+        far_scores(raw, f, kb, s);
+        bool hit1 = false, hit2 = false;
+#pragma unroll
+        for (int y = 0; y < 2; y++) {
+            float top = fmaxf(fmaxf(s[2 * y], s[2 * y + 1]), fmaxf(s[2 * y + 4], s[2 * y + 5]));
+            hit1 |= top > near[y];
+            hit2 |= top > close[y];
+        }
+        return !__any_sync(~0u, hit1) ? 0 : __any_sync(~0u, hit2) ? 3 : 1;
+    };
+    auto enter = [&](int blk) {
+        if (blk == current) return;
+        if (current >= 0) {
+            const float* vm = vmean[current % 2] + 2 * l;
+#pragma unroll
+            for (int y = 0; y < 2; y++) {
+                float w = four<false>(zb[y]);
+                zb[y] = 0;
+#pragma unroll
+                for (int j = 0; j < 16; j++) {
+                    float2 mu = *reinterpret_cast<const float2*>(vm + 8 * j);
+                    acc[j][2 * y] = fmaf(w, mu.x, acc[j][2 * y]);
+                    acc[j][2 * y + 1] = fmaf(w, mu.y, acc[j][2 * y + 1]);
+                }
+            }
+        }
+        current = blk;
+    };
+    // A tile below tier 1 adds only its mass.
+    auto add_mass = [&](int i, const float (&s)[8]) {
+        enter((a + i) / 64);
+#pragma unroll
+        for (int y = 0; y < 2; y++) {
+            float e = exp2f((s[2 * y] - m[y]) * LM) + exp2f((s[2 * y + 1] - m[y]) * LM) +
+                      exp2f((s[2 * y + 4] - m[y]) * LM) + exp2f((s[2 * y + 5] - m[y]) * LM);
+            z[y] += e;
+            zb[y] += e;
+        }
+    };
+    auto widened = [&](int i, int hit, U use, float (&s)[8]) {
+        enter((a + i) / 64);
+        bool deep = hit & 2;
+        counts += deep ? 0x10001 : 1;
+        far_wait(gate + 8 * (Runs + use % 2), use / 2 & 1);
+        const U* p = tiers[use % 2] + lane();
+        float raw[8] = {};
+        auto add = [&](const U* w, U one) {
+            U b[2] = {w[0], w[32]};
+#pragma unroll
+            for (int j = 0; j < 8; j++) {
+                U k[4];
+#pragma unroll
+                for (int r = 0; r < 4; r++) k[r] = far_bits(b[j / 4], 4 * r + j % 4, one);
+                dot<false>(raw, qr[j], k[0], k[1]);
+                dot<false>(raw + 4, qr[j], k[2], k[3]);
+            }
+        };
+        add(p, 0x4400u);
+        if (refine || deep) add(p + 64, 0x4000u);
+        if (deep) add(p + Far1, 0x3c00u);
+        const U* scales = heads[i % Ring] + 128 + l;
+        float2 ka = __half22float2(reinterpret_cast<const __half2&>(scales[0]));
+        float2 kc = __half22float2(reinterpret_cast<const __half2&>(scales[4]));
+#pragma unroll
+        for (int j = 0; j < 8; j++)
+            s[j] = fmaf(raw[j], j < 4 ? j % 2 ? ka.y : ka.x : j % 2 ? kc.y : kc.x, s[j]);
+        float rescale[2];
+        bool grow = false;
+#pragma unroll
+        for (int y = 0; y < 2; y++) {
+            float* u = s + 2 * y;
+            float mm = fmaxf(m[y], four<true>(fmaxf(fmaxf(u[0], u[1]), fmaxf(u[4], u[5]))));
+            grow |= mm > m[y];
+            rescale[y] = exp2f((m[y] - mm) * LM);
+            m[y] = mm;
+        }
+        if (__any_sync(~0u, grow)) {
+#pragma unroll
+            for (int y = 0; y < 2; y++) {
+                z[y] *= rescale[y];
+                zb[y] *= rescale[y];
+#pragma unroll
+                for (int j = 0; j < 16; j++) {
+                    acc[j][2 * y] *= rescale[y];
+                    acc[j][2 * y + 1] *= rescale[y];
+                }
+            }
+        }
+        const U* vs = tiers[use % 2] + 256 + l;
+        float2 va = __half22float2(reinterpret_cast<const __half2&>(vs[0]));
+        float2 vb = __half22float2(reinterpret_cast<const __half2&>(vs[4]));
+        float w[8];
+#pragma unroll
+        for (int y = 0; y < 2; y++) {
+            float* u = s + 2 * y;
+            float e0 = exp2f((u[0] - m[y]) * LM), e1 = exp2f((u[1] - m[y]) * LM);
+            float e4 = exp2f((u[4] - m[y]) * LM), e5 = exp2f((u[5] - m[y]) * LM);
+            float e = e0 + e1 + e4 + e5;
+            z[y] += e;
+            zb[y] += e;
+            w[2 * y] = e0 * va.x;
+            w[2 * y + 1] = e1 * va.y;
+            w[2 * y + 4] = e4 * vb.x;
+            w[2 * y + 5] = e5 * vb.y;
+        }
+        uint4 prob = {hp(w[0], w[1]), hp(w[2], w[3]), hp(w[4], w[5]), hp(w[6], w[7])};
+        auto value = [&](auto bits) {
+            constexpr int Bits = decltype(bits)::value;
+            U vh[4], b2[2] = {}, b1[2] = {}, b0[2] = {};
+#pragma unroll
+            for (int j = 0; j < 4; j++) vh[j] = p[128 + 32 * j];
+#pragma unroll
+            for (int j = 0; j < 2; j++) {
+                if (Bits >= 3) b2[j] = p[Far1 + 192 + 32 * j];
+                if (Bits >= 5) {
+                    b1[j] = p[Far1 + 64 + 32 * j];
+                    b0[j] = p[Far1 + 128 + 32 * j];
+                }
+            }
+#pragma unroll
+            for (int j = 0; j < 8; j++)
+#pragma unroll
+                for (int jj = 0; jj < 2; jj++)
+                    dot<false>(acc[2 * j + jj], prob, far_decode<Bits>(vh, b2, b1, b0, j, 2 * jj),
+                               far_decode<Bits>(vh, b2, b1, b0, j, 2 * jj + 1));
+        };
+        if (deep)
+            value(std::integral_constant<int, 5>{});
+        else if (narrow)
+            value(std::integral_constant<int, 2>{});
+        else
+            value(std::integral_constant<int, 3>{});
+    };
+    // At the warp barrier tile i is scored and tile i - 2 accumulated: its
+    // tiers and every screen up to it may be replaced.
+    U uses = 0, load = 0;
+    int last = 0;
+    float held[8] = {};
+    for (int i = 0; i <= count; i++) {
+        int hit = 0;
+        float s[8] = {};
+        if (i < count) {
+            hit = screen(i, s);
+            __syncwarp();
+            if (!lane()) {
+                load += hit & 2 ? 17 + 33 + 32 : hit ? 17 + 33 : 17;
+                if (hit) {
+                    U done = gate + 8 * (Runs + uses % 2), to = far_shared(tiers[uses % 2]);
+                    int from = hit & 2 ? 0 : narrow ? Far2 : 192;
+                    far_expect(done, 4 * (Far1 + Far2 - from));
+                    far_copy(to, kv.far1 + (base + i) * Far1, 4 * Far1, done);
+                    if (from < Far2)
+                        far_copy(to + 4 * (Far1 + from), kv.far2 + (base + i) * Far2 + from,
+                                 4 * (Far2 - from), done);
+                }
+                if (i > Run && (i - 1) % Run == 0) request((i - 1) / Run - 1 + Runs);
+            }
+        }
+        if (last) widened(i - 1, last, uses - 1, held);
+        if (!hit && i < count) add_mass(i, s);
+        uses += hit != 0;
+        last = hit;
+#pragma unroll
+        for (int j = 0; j < 8; j++) held[j] = s[j];
+    }
+    enter(-1);
+    if (order && !lane()) order->cost[job] = min(load, 65535u);
+    if (tally && !lane()) {
+        atomicAdd(tally, (unsigned long long)max(0, count));
+        atomicAdd(tally + 1, (unsigned long long)(counts & 0xffff));
+        atomicAdd(tally + 2, (unsigned long long)(counts >> 16));
     }
 #pragma unroll
     for (int y = 0; y < 2; y++) {
@@ -830,8 +1516,9 @@ __global__ void __launch_bounds__(128)
         f.s[0] = p[128 + g / 2];
         f.s[1] = p[132 + g / 2];
         if constexpr (Screen == 3) {
-            f.k[4] = p[136 + lane()];
-            f.k[5] = p[168 + lane()];
+            p = kv.far1 + (base + tile) * Far1;
+            f.k[4] = p[lane()];
+            f.k[5] = p[32 + lane()];
         }
         return f;
     };
@@ -882,17 +1569,17 @@ __global__ void __launch_bounds__(128)
         const U* p1 = kv.far1 + index * Far1 + lane();
         const U* p2 = kv.far2 + index * Far2 + lane();
         if (Screen == 2) {
-            t.kb2[0] = kv.far0[index * Far0 + 136 + lane()];
-            t.kb2[1] = kv.far0[index * Far0 + 168 + lane()];
+            t.kb2[0] = p1[0];
+            t.kb2[1] = p1[32];
         }
         if (refine || t.hit2) {
-            t.kb1[0] = p1[0];
-            t.kb1[1] = p1[32];
+            t.kb1[0] = p1[64];
+            t.kb1[1] = p1[96];
         }
 #pragma unroll
-        for (int j = 0; j < 4; j++) t.vh[j] = p1[64 + 32 * j];
-        t.vb2[0] = p1[192];
-        t.vb2[1] = p1[224];
+        for (int j = 0; j < 4; j++) t.vh[j] = p1[128 + 32 * j];
+        t.vb2[0] = p2[192];
+        t.vb2[1] = p2[224];
         t.vs = far_pair(kv.far1[index * Far1 + 256 + g / 2], kv.far1[index * Far1 + 260 + g / 2]);
         if (t.hit2) {
             t.kb0[0] = p2[0];
@@ -1090,7 +1777,7 @@ __global__ void far_query(const B* __restrict__ q, __half* __restrict__ out) {
 // rotated basis: o = D H v / sqrt(128). Slot weights are found once in
 // shared memory so that the numerator loads are independent.
 __global__ void far_merge(const float* __restrict__ x, int slots, const B* __restrict__ gate,
-                          const B* __restrict__ sink, B* __restrict__ out) {
+                          const B* __restrict__ sink, B* __restrict__ out, FarOrder* order) {
     __shared__ float buf[128];
     __shared__ float weight[MaxParts];
     int r = blockIdx.x, i = threadIdx.x;
@@ -1114,4 +1801,5 @@ __global__ void far_merge(const float* __restrict__ x, int slots, const B* __res
     z += exp2f((float(sink[r]) - m) * LM);
     float v = (near + far[0] * far_sign(i) * Root) * sig(float(gate[r * 128 + i]));
     out[r * 128 + i] = B(v / z);
+    far_rank(order, slots - HotParts);
 }

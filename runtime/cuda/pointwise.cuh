@@ -1,5 +1,6 @@
 #pragma once
 #include "layers.cuh"
+#include "planes.cuh"
 
 namespace {
 // Token-persistent state lives in the rings. No speculative position can
@@ -232,8 +233,15 @@ struct Gates {
     const B* z[3];
     const B *gain_w[3], *forget_w[3];
     float *gain[3], *forget[3];
+    // Blend: inputs of control_row(), and the weights in MMA order.
+    const float *a[3], *b[3];
+    const uint4 *gain_pack[3], *forget_pack[3];
+    const U *gain_plane[3], *forget_plane[3];
 };
 
+// With Blend the two products stay in registers. The gated sum of a and b
+// is written in their place, to gain, for settle() to normalize.
+template <bool Blend, bool Packed, bool Planes = false>
 __global__ void gates(const __grid_constant__ Gates p, int n, unsigned warmth) {
     int j = blockIdx.z, f0 = (blockIdx.x * 4 + warp()) * 16;
     if (!lane()) {
@@ -245,10 +253,40 @@ __global__ void gates(const __grid_constant__ Gates p, int n, unsigned warmth) {
     auto wg = reinterpret_cast<const U*>(p.gain_w[j] + f0 * 64);
     auto wf = reinterpret_cast<const U*>(p.forget_w[j] + f0 * 64);
     auto z = reinterpret_cast<const U*>(p.z[j] + t * 64);
+    float a[4], b[4];
+    if constexpr (Blend)
+#pragma unroll
+        for (int i = 0; i < 4; i++) {
+            int at = min(n - 1, blockIdx.y * 8 + 2 * l + i % 2) * D + f0 + g + (i / 2) * 8;
+            a[i] = p.a[j][at];
+            b[i] = p.b[j][at];
+        }
     float cg[4] = {}, cf[4] = {};
+    Thin tg[4], tf[4];
+    if constexpr (Planes) {
+#pragma unroll
+        for (int k = 0; k < 4; k++) {
+            tg[k] = thin_load(p.gain_plane[j], f0 / 4 + k, D / 4);
+            tf[k] = thin_load(p.forget_plane[j], f0 / 4 + k, D / 4);
+        }
+    }
 #pragma unroll
     for (int k = 0; k < 32; k += 8) {
         U b0 = t < n ? z[k + l] : 0u, b1 = t < n ? z[k + 4 + l] : 0u;
+        if constexpr (Packed) {
+            int tile = f0 / 4 + k / 8;
+            uint4 u, v;
+            if constexpr (Planes) {
+                u = thin_value(tg[k / 8], p.gain_pack[j], tile);
+                v = thin_value(tf[k / 8], p.forget_pack[j], tile);
+            } else {
+                u = p.gain_pack[j][tile * 32 + lane()];
+                v = p.forget_pack[j][tile * 32 + lane()];
+            }
+            mma16(cg, u.x, u.y, u.z, u.w, b0, b1);
+            mma16(cf, v.x, v.y, v.z, v.w, b0, b1);
+            continue;
+        }
         mma16(cg, wg[g * 32 + k + l], wg[(g + 8) * 32 + k + l], wg[g * 32 + k + 4 + l],
               wg[(g + 8) * 32 + k + 4 + l], b0, b1);
         mma16(cf, wf[g * 32 + k + l], wf[(g + 8) * 32 + k + l], wf[g * 32 + k + 4 + l],
@@ -257,7 +295,10 @@ __global__ void gates(const __grid_constant__ Gates p, int n, unsigned warmth) {
 #pragma unroll
     for (int i = 0; i < 4; i++) {
         int f = f0 + g + (i / 2) * 8, row = blockIdx.y * 8 + 2 * l + i % 2;
-        if (row < n) {
+        if (row >= n) continue;
+        if constexpr (Blend) {
+            p.gain[j][row * D + f] = (1.f - tanh_fast(cf[i])) * a[i] + tanh_fast(cg[i]) * b[i];
+        } else {
             p.gain[j][row * D + f] = cg[i];
             p.forget[j][row * D + f] = cf[i];
         }
@@ -282,15 +323,24 @@ __global__ void prepare_q(B* q, B* r, const B* qscale, const B* rscale, Position
     if (f < 16) r[ri] = B(b * gain);
 }
 
+// Late: the inputs were complete before the preceding launch passed ready().
+template <bool Late>
 __global__ void prepare_kv(Inputs in, KV store, const B* dyn, int n, Position pos, B* k_out, B* v_out,
                            bool save) {
-    ready();
+    if (!Late) ready();
     int h = blockIdx.x, t = blockIdx.y, v = blockIdx.z;
     int c = 2 * threadIdx.x;
     Stream s = in.a[v];
     const auto coef = store.global ? dyn + v * n * 32 : nullptr;
-    float x = float(s.conv(t, h * 128 + c, pos, coef));
-    float y = float(s.conv(t, h * 128 + c + 1, pos, coef));
+    float x, y;
+    if (Late) {
+        float2 u = s.conv2(t, h * 128 + c, pos, coef);
+        x = u.x;
+        y = u.y;
+    } else {
+        x = float(s.conv(t, h * 128 + c, pos, coef));
+        y = float(s.conv(t, h * 128 + c + 1, pos, coef));
+    }
     float ss = reduce(x * x + y * y);
     float a = v ? schnorm(ss / 128.f) : clip(ss, 22.62741699797f);
     B k = B(a * x), l = B(a * y);
@@ -306,6 +356,7 @@ __global__ void prepare_kv(Inputs in, KV store, const B* dyn, int n, Position po
     }
     int at = tile_base(h, pos + t, store.capacity) + tile_index(pos + t, c);
     put_pair(v ? store.values : store.keys, at, store.wide, k, l);
+    if (Late) settled();
 }
 
 __global__ void softcap(float* logits) {

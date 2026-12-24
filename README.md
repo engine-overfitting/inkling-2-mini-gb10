@@ -18,7 +18,7 @@ machine is one of the baselines below.
   cuBLAS.
 - The unit of state is a **session** that stays resident. A document is read once and marked as a checkpoint, every
   later question starts from it, and a request pays only for its new tokens. A session can be saved as an image (16 GiB
-  at a million tokens) and reopened in about 9 s.
+  at a million tokens) and reopened in about 4 s.
 - Every round is priced in bytes. What a round reads is stored in the smallest form whose cost in quality we could
   measure: the checkpoint's own NVFP4 experts, six-bit codes for its MXFP8 layers and small dense projections, a
   four-bit screen of the output layer rescored at BF16, and, beside the canonical FP8 keys and values, a derived
@@ -35,7 +35,10 @@ machine is one of the baselines below.
 Single sequence, T = 1, the default `overfitting` profile with DFlash 2 as the drafter and copy proposals, every
 proposed token verified. Each number is the first reply from a freshly restored session, so nothing can be copied from
 an earlier answer to the same prompt; three seeds × eight kinds of English text, 256 generated tokens per reply
-(thinking included).
+(thinking included). The numbers are those of the build of 2026-12-20;
+[docs/BENCHMARKS.md](docs/BENCHMARKS.md#the-build-of-2026-12-23) compares the later build of 2026-12-23 with it
+(79 to 81% of the byte roof), and [the section after it](docs/BENCHMARKS.md#the-build-of-2026-12-24) the build of
+2026-12-24 with that one (81 to 82%).
 
 | kind of text | ~4k | ~240k | ~966k | ~1.046M |
 |---|---:|---:|---:|---:|
@@ -97,7 +100,8 @@ different number of tokens per round; time per round is the stable quantity.
   client writes the same image byte for byte. A read that flushes elsewhere can write a different image of the same
   document ([docs/SESSION.md](docs/SESSION.md#working-through-a-document)). From the second question on, the first token
   arrives in 93 ms at 4k tokens and 187 ms at a million.
-- Process start to ready: about 5 s with a warm page cache. Reopening the million-token image: about 9 s.
+- Process start to ready: about 5 s with a warm page cache. Reopening the million-token image: about 4 s
+  from disk since the build of 2026-12-24, about 7 s before.
 - Quality, short prompts: below 18,432 tokens of context no distant tile exists and this build's arithmetic is the
   previous build's: the 24 first replies at 4k are token-identical, and the 73 greedy speedbench replies match the
   earlier build's text in 73 of 73 cases. The compressed weights are the approximation here: InkQC 857 of 885 over three
@@ -139,6 +143,9 @@ flowchart TD
     A --> S
 ```
 
+- At temperature 1 and below 280,000 tokens a chain stops where a calibrated estimate of its survival no longer pays for
+  the next row ([the rule](docs/OPTIMIZATIONS.md#the-stopping-rule-with-the-captured-drafter), `GB10_CALIBRATED`). In
+  all other cases the cutoffs of the next point apply.
 - The cutoff is 0.40 at an empty session and falls with context length to a floor of 0.26, because a longer history
   makes the round more expensive while an extra row costs about the same 4 ms of expert bytes. Where the floor binds
   (from about 280K tokens), the proposal that would make a sixth row needs 0.50: the distant reader holds five rows in
@@ -178,8 +185,8 @@ scripts/inkling serve --port 8841                                             # 
 ```
 
 - The engine reserves its whole pool at start (68.8 GiB for the full context), so stop other GPU jobs first and leave
-  room for the page cache: restoring a million-token image needs about 16 GiB more while it is checked. `GB10_CAP=65536`
-  is enough for ordinary chats.
+  memory free: restoring a million-token image needs about 16 GiB more while it is checked. `GB10_CAP=65536` is enough
+  for ordinary chats.
 - The default drafter is DFlash 2, a third-party model
   ([incoai/Inkling-2-Mini-DFlash2](https://huggingface.co/incoai/Inkling-2-Mini-DFlash2), revision
   `4f9088ea66c21f2b99ed657d1941c306b03e84d2`) that nothing here downloads. Without it the worker drafts with DSpark from
@@ -205,7 +212,8 @@ scripts/inkling serve --port 8841                                             # 
 Near a million tokens this engine keeps the bus and the GPU busy for minutes at a time, and CPU and GPU share one
 memory. `scripts/gpu-run` is the lock and guard every job here was started through, and the chat scripts use it: it
 serializes jobs, pauses a job whenever the GPU reaches 80 °C until it is back at 73 °C (about a second) and watches
-available memory. A full read of a million tokens paused 194 times. Do not nest launchers or start a second server while
+available memory. It samples once a second through the driver's management library, because starting `nvidia-smi` for
+each sample took about 60 ms and slowed the running job. A full read of a million tokens paused 194 times. Do not nest launchers or start a second server while
 one holds the lock, and never change clocks, power or thermal limits to improve a number. An out-of-memory condition on
 this machine can hang it: check `MemAvailable` before opening a large image.
 

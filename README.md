@@ -8,7 +8,7 @@ session.
 This is the second project of [Engine Overfitting](https://github.com/engine-overfitting), after the [RTX 5090
 engine](https://github.com/engine-overfitting/inkling-2-mini-rtx5090): the same model on the opposite machine. On the
 5090 the hard part was fitting a million tokens beside the weights in 32 GB. Here everything fits and the scarce
-resource is the bus: one generation round reads 6.0 GB at 4k tokens of context and 9.8 GB at a million, and no kernel
+resource is the bus: one generation round reads 5.6 GB at 4k tokens of context and 9.8 GB at a million, and no kernel
 finishes before its bytes arrive. The engine was derived again from the model's structure and this machine's byte
 budget: a new worker, new kernels, weight layouts, session format and clients. The 5090 engine retargeted to this
 machine is one of the baselines below.
@@ -35,37 +35,37 @@ machine is one of the baselines below.
 Single sequence, T = 1, the default `overfitting` profile with DFlash 2 as the drafter and copy proposals, every
 proposed token verified. Each number is the first reply from a freshly restored session, so nothing can be copied from
 an earlier answer to the same prompt; three seeds × eight kinds of English text, 256 generated tokens per reply
-(thinking included). The numbers are those of the build of 2026-12-20;
-[docs/BENCHMARKS.md](docs/BENCHMARKS.md#the-build-of-2026-12-23) compares the later build of 2026-12-23 with it
-(79 to 81% of the byte roof), and [the section after it](docs/BENCHMARKS.md#the-build-of-2026-12-24) the build of
-2026-12-24 with that one (81 to 82%).
+(thinking included). The numbers are those of [the build of 2026-12-24](docs/BENCHMARKS.md#the-build-of-2026-12-24) with
+its default settings, from two runs per length with identical replies ([each run](measurements/dec24-kinds.csv)); the
+earlier builds have their own sections in [docs/BENCHMARKS.md](docs/BENCHMARKS.md#the-build-of-2026-12-20).
 
 | kind of text | ~4k | ~240k | ~966k | ~1.046M |
 |---|---:|---:|---:|---:|
-| chat | 78.8 | 60.9 | 54.2 | 49.7 |
-| prose | 87.4 | 69.7 | 53.9 | 50.1 |
-| code | 83.6 | 70.5 | 54.4 | 51.2 |
-| summarize | 85.8 | 61.9 | 44.1 | 42.9 |
-| reasoning | 85.8 | 78.9 | 57.8 | 59.0 |
-| quote | 108.1 | 72.9 | 62.0 | 60.4 |
-| extract | 97.7 | 69.5 | 49.4 | 48.9 |
-| edit | 106.6 | 89.2 | 66.4 | 59.1 |
-| **balanced** (equal tokens per kind) | **90.6** | **70.7** | **54.5** | **52.0** |
-| time to first token | 93 ms | 119 ms | 179 ms | 187 ms |
+| chat | 80.2 | 68.8 | 56.7 | 55.7 |
+| prose | 90.0 | 73.6 | 56.6 | 56.6 |
+| code | 91.8 | 71.2 | 59.0 | 54.0 |
+| summarize | 94.9 | 70.5 | 55.8 | 49.1 |
+| reasoning | 100.7 | 80.1 | 64.0 | 66.7 |
+| quote | 105.0 | 84.6 | 64.2 | 65.8 |
+| extract | 107.7 | 73.4 | 60.1 | 59.4 |
+| edit | 119.0 | 98.7 | 68.9 | 62.0 |
+| **balanced** (equal tokens per kind) | **97.4** | **76.6** | **60.4** | **58.1** |
+| time to first token | 94 ms | 118 ms | 181 ms | 188 ms |
 
-tok/s per kind is all tokens after the first divided by all decode time over the three seeds. The balanced row is the
-speed of a workload with the same number of tokens from each kind. Replies stop at 256 tokens, most of them still in the
-thinking channel, so the kinds differ less here than in the 5090 table, whose replies run to their end and copy more.
-With a 2,048-token limit, so that replies can run to their end (one seed, eight kinds), the balanced rate is 101.8 tok/s
-at 4k and 54.5 at 1.046M. Run-to-run spread of a 24-reply rate is several percent, because sampled replies commit a
-different number of tokens per round; time per round is the stable quantity.
+tok/s per kind is all tokens after the first divided by all decode time over the three seeds of both runs. The balanced
+row is the speed of a workload with the same number of tokens from each kind. Replies stop at 256 tokens, most of them
+still in the thinking channel, so the kinds differ less here than in the 5090 table, whose replies run to their end and
+copy more. With a 2,048-token limit, so that replies can run to their end (one seed, eight kinds), the balanced rate is
+106.8 tok/s at 4k. At 1.046M that test was not run on this build; the build of 2026-12-23 gave 56.6, with 19 cooling
+pauses. Run-to-run spread of a 24-reply rate is several percent, because sampled replies commit a different number of
+tokens per round; time per round is the stable quantity.
 
 **Against the ceiling and against other engines**, same machine, same eight kinds, same lengths (balanced tok/s):
 
 | tok/s, balanced | ~4k | ~240k | ~966k | ~1.046M |
 |---|---:|---:|---:|---:|
-| **this engine** (`overfitting`, lossy) | **90.6** | **70.7** | **54.5** | **52.0** |
-| byte roof of this engine's format | 123.9 | 95.1 | 69.6 | 67.5 |
+| **this engine** (`overfitting`, lossy) | **97.4** | **76.6** | **60.4** | **58.1** |
+| byte roof of this engine's format | 123.6 | 87.5 | 68.6 (build of 2026-12-23) | 67.5 |
 | estimated ceiling before the project (FP8 design) | 71 – 85 | 53 – 62 | 32 – 36 | 28 – 32 |
 | best community engine: Frankengine FP8, run here (lossy) | 76.0 | 45.9 | 20.5 | 19.4 |
 | best published by the community (other GB10s, their own harness) | 73 – 87 | 49 – 59 at ~128k | 18 at ~950k | 14 – 23 |
@@ -77,49 +77,57 @@ different number of tokens per round; time per round is the stable quantity.
   keys and values. The engine passes it at every length because it reads fewer bytes than that design, not because it
   reads them faster.
 - The *byte roof* is the engine's own limit: the bytes one round of this format demands, divided by 231 GB/s, at the
-  measured number of tokens per round, with drafting and everything else free. In traced samples of about 200 rounds per
-  length the engine ran at 93.3 of 123.9, 70.6 of 95.1, 52.3 of 69.6 and 50.8 of 67.5 tok/s, 74 – 75% of the roof. The
-  rest is the drafter (about 3 ms a round) and verification time above the byte floor (5.6 ms a round at 4k, 10.9 ms at
-  a million).
+  measured number of tokens per round, with drafting and everything else free. It belongs to its own traced sample of
+  about 200 rounds, not to the replies in the row above it. In those samples this build ran at 100.6 of 123.6 tok/s at
+  ~4k, 70.6 of 87.5 at ~240k and 55.3 of 67.5 at ~1.046M, 81 – 82% of the roof. It was not traced at ~966k, where the
+  build of 2026-12-23 ran at 54.7 of 68.6. The rest is the drafter (2.2 – 2.3 ms a round) and verification time above
+  the byte floor (3.4 ms a round at 4k, 7.0 ms at a million).
 - vLLM and SGLang are the stock images with their own speculative decoding (DFlash 2 and DSpark), the best configuration
   we could run locally; expert tuning may do better. Frankengine is the fastest community engine for this model on this
   machine that we know of. Its single-machine profile defaults to a context of 262,144 tokens; started with `--max-ctx
   1048576` it served both long lengths. Its long cells are one pass of eight replies; every other cell is three passes,
-  24 replies. This engine is 1.2 times as fast as Frankengine at ~4k, 1.5 times at ~240k and 2.7 times at the two long
-  lengths, 2.1 to 4.1 times as fast as vLLM and 2.0 to 4.7 times as fast as SGLang. To make vLLM and SGLang reuse a
-  document that is already read, the document was sent alone first, cut where their caches can resume (a multiple of 64
-  tokens for vLLM, of 128 for SGLang), and SGLang was started with `--hybrid-cache-checkpoints-level 3` at the three
-  longer lengths; without that, a second question read the document again from the start. Read from the start, the
-  ~1.046M document took Frankengine 9.8 min, faster than this engine's 14 min, vLLM about 27 min and SGLang 36 min (wall
-  time, cooling pauses included).
+  24 replies, which for this engine were run twice. This engine is 1.3 times as fast as Frankengine at ~4k, 1.7 times at
+  ~240k, 2.9 times at ~966k and 3.0 times at ~1.046M, 2.3 to 4.5 times as fast as vLLM and 2.2 to 5.2 times as fast as
+  SGLang. To make vLLM and SGLang reuse a document that is already read, the document was sent alone first, cut where
+  their caches can resume (a multiple of 64 tokens for vLLM, of 128 for SGLang), and SGLang was started with
+  `--hybrid-cache-checkpoints-level 3` at the three longer lengths; without that, a second question read the document
+  again from the start. Read from the start, the ~1.046M document took Frankengine 9.8 min, faster than the 14 min of
+  this engine's build of 2026-12-20, vLLM about 27 min and SGLang 36 min (wall time, cooling pauses included).
 
 - The maximum context is 1,048,576 tokens with the drafter loaded; the device pool is 68.8 GiB at that capacity and 29.1
   GiB with `GB10_CAP=65536`.
-- Reading a new document: 245,760 tokens in 84 s with this build. 1,046,000 tokens took 14 min 1 s in one pass, with 305
-  cooling pauses totalling 167.2 s, and 15 min 11 s through the shipped client, with 512 pauses totalling 264.5 s; the
-  client writes the same image byte for byte. A read that flushes elsewhere can write a different image of the same
-  document ([docs/SESSION.md](docs/SESSION.md#working-through-a-document)). From the second question on, the first token
-  arrives in 93 ms at 4k tokens and 187 ms at a million.
+- Reading a new document: this build read 245,760 tokens in 98.3 s, with 32 cooling pauses on a machine warm from the
+  jobs before; it has not read 1,046,000 in one pass. Its fastest chunk of 4,096 tokens takes about 7% less time than
+  without its changes to the prompt path, but no shorter whole read was shown. The build of 2026-12-20 read 245,760
+  tokens in 84 s without a pause. It read 1,046,000 in 14 min 1 s in one pass, with 305 cooling pauses totalling 167.2
+  s, and in 15 min 11 s through the shipped client, with 512 pauses totalling 264.5 s; the client wrote the same image
+  byte for byte. These reads did not alternate, so they do not compare the builds: the time depends on how warm the
+  machine is. At 245,760 both builds write the same image. A read that flushes elsewhere can write a different image of
+  the same document ([docs/SESSION.md](docs/SESSION.md#working-through-a-document)). From the second question on, the
+  first token arrives in 94 ms at 4k tokens and 188 ms at a million.
 - Process start to ready: about 5 s with a warm page cache. Reopening the million-token image: about 4 s
   from disk since the build of 2026-12-24, about 7 s before.
-- Quality, short prompts: below 18,432 tokens of context no distant tile exists and this build's arithmetic is the
-  previous build's: the 24 first replies at 4k are token-identical, and the 73 greedy speedbench replies match the
-  earlier build's text in 73 of 73 cases. The compressed weights are the approximation here: InkQC 857 of 885 over three
-  seeds with this build (285, 286 and 286), every answer the same as in earlier runs of the same seeds
-  ([docs/QUALITY.md](docs/QUALITY.md)). Codes inserted at eight depths of documents up to 1,046,000 tokens are returned
-  exactly in 32 of 32 cases.
-- Quality, long documents: the distant view moves the attended output by 2.45% at 1,046,000 tokens and 2.40% at 245,760
-  (relative L2 against reading all history at FP8, eight global visits pooled; the packed view it replaces: 6.12% and
-  6.45%). On 400 lookup questions over a resident document it scores 215 at 1,046,000 and 286 at 245,760, against 214
-  and 286 for the previous build on the same images (paired, p = 1.0), which matched the `fp8` profile in the same test.
-  Those are the benchmark images, written by the audit's read in checkpointed steps. On the image the shipped client
-  writes, the same questions score 205 at 1,046,000 and 268 at 245,760; stock vLLM with the original weights scores 224
-  and 276, stock SGLang 213 and 277. At 1,046,000 the client's image is 19 below vLLM (paired, p = 0.027) and all three
-  of this engine's images tested there (215, 205 and 208) are 9 to 19 below vLLM and level with SGLang, so a cost of a
-  few points from the lossy profile at that length is neither shown nor excluded. Pooled over three lengths neither
-  image differs from vLLM (p = 0.86 and 0.81). Seven reads of the 245,760-token document by this build score 255 to 290,
-  and the test does not resolve differences of less than about 20 questions; no way of reading scored best at every
-  length, so nothing here supports changing how the client reads. The lookups themselves are hard for the model: read
+- Quality, short prompts: below 18,432 tokens of context no distant tile exists and the compressed weights are the
+  approximation. For the same rows the verifier's results are bit for bit those of the build of 2026-12-20, but default
+  replies are not token-identical to that build's: the captured drafter proposes slightly differently, and at
+  temperature 1 below 280,000 tokens the stopping rule changes the length of a chain. Of the 73 greedy speedbench texts,
+  48 equal that build's. InkQC scores 288 of 295 with seed 1 and 288 with seed 2 on this build; seed 3 was not run. The
+  build of 2026-12-20 scored 285, 286 and 286 over three seeds ([docs/QUALITY.md](docs/QUALITY.md)). Codes inserted at
+  eight depths of documents up to 1,046,000 tokens are returned exactly in 32 of 32 cases by this build.
+- Quality, long documents: on 400 lookup questions over a resident document this build scores 215 at 1,046,000 tokens
+  and 286 at 245,760, with the same verdict on every question as the build of 2026-12-20. Those are the benchmark
+  images, written by the audit's read in checkpointed steps. This engine's other figures here were not repeated: they
+  are from the build of 2026-12-20 unless another is named. The distant view moves the attended output by 2.45% at
+  1,046,000 tokens and 2.40% at 245,760 (relative L2 against reading all history at FP8, eight global visits pooled; the
+  packed view it replaces: 6.12% and 6.45%). The build of 2026-12-19, with the packed view, scored 214 and 286 on the
+  same images (paired, p = 1.0) and matched the `fp8` profile in the same test. On the image the shipped client writes,
+  the same questions score 205 at 1,046,000 and 268 at 245,760; stock vLLM with the original weights scores 224 and 276,
+  stock SGLang 213 and 277. At 1,046,000 the client's image is 19 below vLLM (paired, p = 0.027) and all three of this
+  engine's images tested there (215, 205 and 208) are 9 to 19 below vLLM and level with SGLang, so a cost of a few
+  points from the lossy profile at that length is neither shown nor excluded. Pooled over three lengths neither image
+  differs from vLLM (p = 0.86 and 0.81). Seven reads of the 245,760-token document score 255 to 290, and the test does
+  not resolve differences of less than about 20 questions; no way of reading scored best at every length, so nothing
+  here supports changing how the client reads. The lookups themselves are hard for the model: read
   [docs/QUALITY.md](docs/QUALITY.md#missing-numbers-in-long-logs) before relying on one.
 
 How these numbers were taken, what each optimization contributed and what was tried and rejected:
@@ -213,9 +221,10 @@ Near a million tokens this engine keeps the bus and the GPU busy for minutes at 
 memory. `scripts/gpu-run` is the lock and guard every job here was started through, and the chat scripts use it: it
 serializes jobs, pauses a job whenever the GPU reaches 80 °C until it is back at 73 °C (about a second) and watches
 available memory. It samples once a second through the driver's management library, because starting `nvidia-smi` for
-each sample took about 60 ms and slowed the running job. A full read of a million tokens paused 194 times. Do not nest launchers or start a second server while
-one holds the lock, and never change clocks, power or thermal limits to improve a number. An out-of-memory condition on
-this machine can hang it: check `MemAvailable` before opening a large image.
+each sample took about 60 ms and slowed the running job. The one-pass read of 1,046,000 tokens above paused 305 times.
+Do not nest launchers or start a second server while one holds the lock, and never change clocks, power or thermal
+limits to improve a number. An out-of-memory condition on this machine can hang it: check `MemAvailable` before opening
+a large image.
 
 ## What is in the repository
 
@@ -232,15 +241,18 @@ this machine can hang it: check `MemAvailable` before opening a large image.
 
 ## Status
 
-Working for daily use on the one machine it was built on. The final build was checked on 2026-12-20: token-identical
-first replies at 4k against the previous build, the census and lookup comparisons above, the CPU and device test suites,
-the sanitizer passes (after a correction to one unit test, which copied bytes no kernel writes), the speedbench digest,
-InkQC on three seeds and the inserted-code retrieval ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)). A copy of this
-repository built from clean on the same machine passes `scripts/check`. Not done: vision and audio inputs, more than one
-conversation at a time, strict grammars and sampling filters in the API, and a lossless default: the `overfitting`
-profile trades a measured amount of fidelity for speed, and the `fp8` profile, which keeps the original weight values,
-is slower. The code assumes this exact checkpoint and `sm_121a`; it will not run on another machine or model without
-work, which is the point.
+Working for daily use on the one machine it was built on. The build of 2026-12-24 passed the CPU and device test suites,
+the live tests under all four profiles and the sanitizer passes, whose tests contain neither the prefetch grid nor the
+expert products. With the stopping rule off, its first replies are token-identical to those of the build of 2026-12-23
+at all four lengths. The 800 lookup replies on the two long benchmark images, the 73 speedbench texts and InkQC on seeds
+1 and 2 are also identical to that build's, the reads of 245,760 tokens reproduce the earlier images byte for byte, and
+all 32 inserted codes are found ([docs/BENCHMARKS.md](docs/BENCHMARKS.md#the-build-of-2026-12-24)). Not run on this
+build: the speed of `bf16`, a one-pass read of 1,046,000 tokens and the lookup test on the one-pass images, replies run
+to their end after 1,046,000 tokens, InkQC seed 3, and a traced run at 966,000. Not done: vision and audio inputs, more
+than one conversation at a time, strict grammars and sampling filters in the API, and a lossless default: the
+`overfitting` profile trades a measured amount of fidelity for speed, and the `fp8` profile, which keeps the original
+weight values, is slower. The code assumes this exact checkpoint and `sm_121a`; it will not run on another machine or
+model without work, which is the point.
 
 ## Provenance of borrowed parts
 
